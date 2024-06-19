@@ -1,0 +1,984 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>postgrest-go: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/supabase-community/postgrest-go/client.go (29.6%)</option>
+				
+				<option value="file1">github.com/supabase-community/postgrest-go/execute.go (82.6%)</option>
+				
+				<option value="file2">github.com/supabase-community/postgrest-go/filterbuilder.go (19.3%)</option>
+				
+				<option value="file3">github.com/supabase-community/postgrest-go/querybuilder.go (18.1%)</option>
+				
+				<option value="file4">github.com/supabase-community/postgrest-go/test/basic/main.go (0.0%)</option>
+				
+				<option value="file5">github.com/supabase-community/postgrest-go/test/rpc/main.go (0.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package postgrest
+
+import (
+        "bytes"
+        "encoding/json"
+        "errors"
+        "io"
+        "net/http"
+        "net/url"
+        "path"
+)
+
+var (
+        version = "v0.1.1"
+)
+
+type Client struct {
+        ClientError error
+        session     http.Client
+        Transport   *transport
+}
+
+// NewClient constructs a new client given a URL to a Postgrest instance.
+func NewClient(rawURL, schema string, headers map[string]string) *Client <span class="cov8" title="1">{
+        // Create URL from rawURL
+        baseURL, err := url.Parse(rawURL)
+        if err != nil </span><span class="cov0" title="0">{
+                return &amp;Client{ClientError: err}
+        }</span>
+
+        <span class="cov8" title="1">t := transport{
+                header:  http.Header{},
+                baseURL: *baseURL,
+                Parent:  nil,
+        }
+
+        c := Client{
+                session:   http.Client{Transport: &amp;t},
+                Transport: &amp;t,
+        }
+
+        if schema == "" </span><span class="cov8" title="1">{
+                schema = "public"
+        }</span>
+
+        // Set required headers
+        <span class="cov8" title="1">c.Transport.header.Set("Accept", "application/json")
+        c.Transport.header.Set("Content-Type", "application/json")
+        c.Transport.header.Set("Accept-Profile", schema)
+        c.Transport.header.Set("Content-Profile", schema)
+        c.Transport.header.Set("X-Client-Info", "postgrest-go/"+version)
+
+        // Set optional headers if they exist
+        for key, value := range headers </span><span class="cov8" title="1">{
+                c.Transport.header.Set(key, value)
+        }</span>
+
+        <span class="cov8" title="1">return &amp;c</span>
+}
+
+func (c *Client) Ping() bool <span class="cov0" title="0">{
+        req, err := http.NewRequest("GET", path.Join(c.Transport.baseURL.Path, ""), nil)
+        if err != nil </span><span class="cov0" title="0">{
+                c.ClientError = err
+
+                return false
+        }</span>
+
+        <span class="cov0" title="0">resp, err := c.session.Do(req)
+        if err != nil </span><span class="cov0" title="0">{
+                c.ClientError = err
+
+                return false
+        }</span>
+
+        <span class="cov0" title="0">if resp.Status != "200 OK" </span><span class="cov0" title="0">{
+                c.ClientError = errors.New("ping failed")
+
+                return false
+        }</span>
+
+        <span class="cov0" title="0">return true</span>
+}
+
+// SetApiKey sets api key header for subsequent requests.
+func (c *Client) SetApiKey(apiKey string) *Client <span class="cov0" title="0">{
+        c.Transport.header.Set("apikey", apiKey)
+        return c
+}</span>
+
+// SetAuthToken sets authorization header for subsequent requests.
+func (c *Client) SetAuthToken(authToken string) *Client <span class="cov0" title="0">{
+        c.Transport.header.Set("Authorization", "Bearer "+authToken)
+        return c
+}</span>
+
+// ChangeSchema modifies the schema for subsequent requests.
+func (c *Client) ChangeSchema(schema string) *Client <span class="cov0" title="0">{
+        c.Transport.header.Set("Accept-Profile", schema)
+        c.Transport.header.Set("Content-Profile", schema)
+        return c
+}</span>
+
+// From sets the table to query from.
+func (c *Client) From(table string) *QueryBuilder <span class="cov8" title="1">{
+        return &amp;QueryBuilder{client: c, tableName: table, headers: map[string]string{}, params: map[string]string{}}
+}</span>
+
+// Rpc executes a Postgres function (a.k.a., Remote Prodedure Call), given the
+// function name and, optionally, a body, returning the result as a string.
+func (c *Client) Rpc(name string, count string, rpcBody interface{}) string <span class="cov0" title="0">{
+        // Get body if it exists
+        var byteBody []byte = nil
+        if rpcBody != nil </span><span class="cov0" title="0">{
+                jsonBody, err := json.Marshal(rpcBody)
+                if err != nil </span><span class="cov0" title="0">{
+                        c.ClientError = err
+                        return ""
+                }</span>
+                <span class="cov0" title="0">byteBody = jsonBody</span>
+        }
+
+        <span class="cov0" title="0">readerBody := bytes.NewBuffer(byteBody)
+        url := path.Join(c.Transport.baseURL.Path, "rpc", name)
+        req, err := http.NewRequest("POST", url, readerBody)
+        if err != nil </span><span class="cov0" title="0">{
+                c.ClientError = err
+                return ""
+        }</span>
+
+        <span class="cov0" title="0">if count != "" &amp;&amp; (count == `exact` || count == `planned` || count == `estimated`) </span><span class="cov0" title="0">{
+                req.Header.Add("Prefer", "count="+count)
+        }</span>
+
+        <span class="cov0" title="0">resp, err := c.session.Do(req)
+        if err != nil </span><span class="cov0" title="0">{
+                c.ClientError = err
+                return ""
+        }</span>
+
+        <span class="cov0" title="0">body, err := io.ReadAll(resp.Body)
+        if err != nil </span><span class="cov0" title="0">{
+                c.ClientError = err
+                return ""
+        }</span>
+
+        <span class="cov0" title="0">result := string(body)
+
+        err = resp.Body.Close()
+        if err != nil </span><span class="cov0" title="0">{
+                c.ClientError = err
+                return ""
+        }</span>
+
+        <span class="cov0" title="0">return result</span>
+}
+
+type transport struct {
+        header  http.Header
+        baseURL url.URL
+        Parent  http.RoundTripper
+}
+
+func (t transport) RoundTrip(req *http.Request) (*http.Response, error) <span class="cov8" title="1">{
+        for headerName, values := range t.header </span><span class="cov8" title="1">{
+                for _, val := range values </span><span class="cov8" title="1">{
+                        req.Header.Add(headerName, val)
+                }</span>
+        }
+
+        <span class="cov8" title="1">req.URL = t.baseURL.ResolveReference(req.URL)
+
+        // This is only needed with usage of httpmock in testing. It would be better to initialize
+        // t.Parent with http.DefaultTransport and then use t.Parent.RoundTrip(req)
+        if t.Parent != nil </span><span class="cov0" title="0">{
+                return t.Parent.RoundTrip(req)
+        }</span>
+        <span class="cov8" title="1">return http.DefaultTransport.RoundTrip(req)</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package postgrest
+
+import (
+        "bytes"
+        "encoding/json"
+        "errors"
+        "fmt"
+        "io"
+        "net/http"
+        "path"
+        "strconv"
+        "strings"
+)
+
+// countType is the integer type returned from execute functions when a count
+// specifier is supplied to a builder.
+type countType = int64
+
+// ExecuteError is the error response format from postgrest. We really
+// only use Code and Message, but we'll keep it as a struct for now.
+type ExecuteError struct {
+        Hint    string `json:"hint"`
+        Details string `json:"details"`
+        Code    string `json:"code"`
+        Message string `json:"message"`
+}
+
+func executeHelper(client *Client, method string, body []byte, urlFragments []string, headers map[string]string, params map[string]string) ([]byte, countType, error) <span class="cov8" title="1">{
+        if client.ClientError != nil </span><span class="cov0" title="0">{
+                return nil, 0, client.ClientError
+        }</span>
+
+        <span class="cov8" title="1">readerBody := bytes.NewBuffer(body)
+        baseUrl := path.Join(append([]string{client.Transport.baseURL.Path}, urlFragments...)...)
+        req, err := http.NewRequest(method, baseUrl, readerBody)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, 0, fmt.Errorf("error creating request: %s", err.Error())
+        }</span>
+
+        <span class="cov8" title="1">for key, val := range headers </span><span class="cov8" title="1">{
+                req.Header.Add(key, val)
+        }</span>
+        <span class="cov8" title="1">q := req.URL.Query()
+        for key, val := range params </span><span class="cov8" title="1">{
+                q.Add(key, val)
+        }</span>
+        <span class="cov8" title="1">req.URL.RawQuery = q.Encode()
+        resp, err := client.session.Do(req)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, 0, err
+        }</span>
+
+        <span class="cov8" title="1">respBody, err := io.ReadAll(resp.Body)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, 0, err
+        }</span>
+
+        // https://postgrest.org/en/stable/api.html#errors-and-http-status-codes
+        <span class="cov8" title="1">if resp.StatusCode &gt;= 400 </span><span class="cov8" title="1">{
+                var errmsg *ExecuteError
+                err := json.Unmarshal(respBody, &amp;errmsg)
+                if err != nil </span><span class="cov0" title="0">{
+                        return nil, 0, fmt.Errorf("error parsing error response: %s", err.Error())
+                }</span>
+                <span class="cov8" title="1">return nil, 0, fmt.Errorf("(%s) %s", errmsg.Code, errmsg.Message)</span>
+        }
+
+        <span class="cov8" title="1">var count countType
+
+        contentRange := resp.Header.Get("Content-Range")
+        if contentRange != "" </span><span class="cov8" title="1">{
+                split := strings.Split(contentRange, "/")
+                if len(split) &gt; 1 &amp;&amp; split[1] != "*" </span><span class="cov8" title="1">{
+                        count, err = strconv.ParseInt(split[1], 0, 64)
+                        if err != nil </span><span class="cov0" title="0">{
+                                return nil, 0, fmt.Errorf("error parsing count from Content-Range header: %s", err.Error())
+                        }</span>
+                }
+        }
+
+        <span class="cov8" title="1">err = resp.Body.Close()
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, 0, errors.New("error closing response body")
+        }</span>
+
+        <span class="cov8" title="1">return respBody, count, nil</span>
+}
+
+func executeString(client *Client, method string, body []byte, urlFragments []string, headers map[string]string, params map[string]string) (string, countType, error) <span class="cov8" title="1">{
+        resp, count, err := executeHelper(client, method, body, urlFragments, headers, params)
+        return string(resp), count, err
+}</span>
+
+func execute(client *Client, method string, body []byte, urlFragments []string, headers map[string]string, params map[string]string) ([]byte, countType, error) <span class="cov8" title="1">{
+        return executeHelper(client, method, body, urlFragments, headers, params)
+}</span>
+
+func executeTo(client *Client, method string, body []byte, to interface{}, urlFragments []string, headers map[string]string, params map[string]string) (countType, error) <span class="cov8" title="1">{
+        resp, count, err := executeHelper(client, method, body, urlFragments, headers, params)
+
+        if err != nil </span><span class="cov0" title="0">{
+                return count, err
+        }</span>
+
+        <span class="cov8" title="1">readableRes := bytes.NewBuffer(resp)
+
+        err = json.NewDecoder(readableRes).Decode(&amp;to)
+        return count, err</span>
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package postgrest
+
+import (
+        "encoding/json"
+        "fmt"
+        "regexp"
+        "strconv"
+        "strings"
+)
+
+// FilterBuilder describes a builder for a filtered result set.
+type FilterBuilder struct {
+        client    *Client
+        method    string // One of "HEAD", "GET", "POST", "PUT", "DELETE"
+        body      []byte
+        tableName string
+        headers   map[string]string
+        params    map[string]string
+}
+
+// ExecuteString runs the PostgREST query, returning the result as a JSON
+// string.
+func (f *FilterBuilder) ExecuteString() (string, int64, error) <span class="cov8" title="1">{
+        return executeString(f.client, f.method, f.body, []string{f.tableName}, f.headers, f.params)
+}</span>
+
+// Execute runs the PostgREST query, returning the result as a byte slice.
+func (f *FilterBuilder) Execute() ([]byte, int64, error) <span class="cov8" title="1">{
+        return execute(f.client, f.method, f.body, []string{f.tableName}, f.headers, f.params)
+}</span>
+
+// ExecuteTo runs the PostgREST query, encoding the result to the supplied
+// interface. Note that the argument for the to parameter should always be a
+// reference to a slice.
+func (f *FilterBuilder) ExecuteTo(to interface{}) (countType, error) <span class="cov8" title="1">{
+        return executeTo(f.client, f.method, f.body, to, []string{f.tableName}, f.headers, f.params)
+}</span>
+
+var filterOperators = []string{"eq", "neq", "gt", "gte", "lt", "lte", "like", "ilike", "is", "in", "cs", "cd", "sl", "sr", "nxl", "nxr", "adj", "ov", "fts", "plfts", "phfts", "wfts"}
+
+func isOperator(value string) bool <span class="cov0" title="0">{
+        for _, operator := range filterOperators </span><span class="cov0" title="0">{
+                if value == operator </span><span class="cov0" title="0">{
+                        return true
+                }</span>
+        }
+        <span class="cov0" title="0">return false</span>
+}
+
+// Filter adds a filtering operator to the query. For a list of available
+// operators, see: https://postgrest.org/en/stable/api.html#operators
+func (f *FilterBuilder) Filter(column, operator, value string) *FilterBuilder <span class="cov0" title="0">{
+        if !isOperator(operator) </span><span class="cov0" title="0">{
+                f.client.ClientError = fmt.Errorf("invalid filter operator")
+                return f
+        }</span>
+        <span class="cov0" title="0">f.params[column] = fmt.Sprintf("%s.%s", operator, value)
+        return f</span>
+}
+
+func (f *FilterBuilder) And(filters, foreignTable string) *FilterBuilder <span class="cov0" title="0">{
+        if foreignTable != "" </span><span class="cov0" title="0">{
+                f.params[foreignTable+".and"] = fmt.Sprintf("(%s)", filters)
+        }</span> else<span class="cov0" title="0"> {
+                f.params[foreignTable+"and"] = fmt.Sprintf("(%s)", filters)
+        }</span>
+        <span class="cov0" title="0">return f</span>
+}
+
+func (f *FilterBuilder) Or(filters, foreignTable string) *FilterBuilder <span class="cov0" title="0">{
+        if foreignTable != "" </span><span class="cov0" title="0">{
+                f.params[foreignTable+".or"] = fmt.Sprintf("(%s)", filters)
+        }</span> else<span class="cov0" title="0"> {
+                f.params[foreignTable+"or"] = fmt.Sprintf("(%s)", filters)
+        }</span>
+        <span class="cov0" title="0">return f</span>
+}
+
+func (f *FilterBuilder) Not(column, operator, value string) *FilterBuilder <span class="cov0" title="0">{
+        if !isOperator(operator) </span><span class="cov0" title="0">{
+                return f
+        }</span>
+        <span class="cov0" title="0">f.params[column] = fmt.Sprintf("not.%s.%s", operator, value)
+        return f</span>
+}
+
+func (f *FilterBuilder) Match(userQuery map[string]string) *FilterBuilder <span class="cov0" title="0">{
+        for key, value := range userQuery </span><span class="cov0" title="0">{
+                f.params[key] = "eq." + value
+        }</span>
+        <span class="cov0" title="0">return f</span>
+}
+
+func (f *FilterBuilder) Eq(column, value string) *FilterBuilder <span class="cov8" title="1">{
+        f.params[column] = "eq." + value
+        return f
+}</span>
+
+func (f *FilterBuilder) Neq(column, value string) *FilterBuilder <span class="cov0" title="0">{
+        f.params[column] = "neq." + value
+        return f
+}</span>
+
+func (f *FilterBuilder) Gt(column, value string) *FilterBuilder <span class="cov0" title="0">{
+        f.params[column] = "gt." + value
+        return f
+}</span>
+
+func (f *FilterBuilder) Gte(column, value string) *FilterBuilder <span class="cov0" title="0">{
+        f.params[column] = "gte." + value
+        return f
+}</span>
+
+func (f *FilterBuilder) Lt(column, value string) *FilterBuilder <span class="cov0" title="0">{
+        f.params[column] = "lt." + value
+        return f
+}</span>
+
+func (f *FilterBuilder) Lte(column, value string) *FilterBuilder <span class="cov0" title="0">{
+        f.params[column] = "lte." + value
+        return f
+}</span>
+
+func (f *FilterBuilder) Like(column, value string) *FilterBuilder <span class="cov0" title="0">{
+        f.params[column] = "like." + value
+        return f
+}</span>
+
+func (f *FilterBuilder) Ilike(column, value string) *FilterBuilder <span class="cov0" title="0">{
+        f.params[column] = "ilike." + value
+        return f
+}</span>
+
+func (f *FilterBuilder) Is(column, value string) *FilterBuilder <span class="cov0" title="0">{
+        f.params[column] = "is." + value
+        return f
+}</span>
+
+func (f *FilterBuilder) In(column string, values []string) *FilterBuilder <span class="cov0" title="0">{
+        var cleanedValues []string
+        illegalChars := regexp.MustCompile("[,()]")
+        for _, value := range values </span><span class="cov0" title="0">{
+                exp := illegalChars.MatchString(value)
+                if exp </span><span class="cov0" title="0">{
+                        cleanedValues = append(cleanedValues, fmt.Sprintf("\"%s\"", value))
+                }</span> else<span class="cov0" title="0"> {
+                        cleanedValues = append(cleanedValues, value)
+                }</span>
+        }
+        <span class="cov0" title="0">f.params[column] = fmt.Sprintf("in.(%s)", strings.Join(cleanedValues, ","))
+        return f</span>
+}
+
+func (f *FilterBuilder) Contains(column string, value []string) *FilterBuilder <span class="cov0" title="0">{
+        newValue := []string{}
+        for _, v := range value </span><span class="cov0" title="0">{
+                newValue = append(newValue, fmt.Sprintf("%#v", v))
+        }</span>
+
+        <span class="cov0" title="0">valueString := fmt.Sprintf("{%s}", strings.Join(newValue, ","))
+        
+        f.params[column] = "cs." + valueString
+        return f</span>
+}
+
+func (f *FilterBuilder) ContainedBy(column string, value []string) *FilterBuilder <span class="cov0" title="0">{
+        newValue := []string{}
+        for _, v := range value </span><span class="cov0" title="0">{
+                newValue = append(newValue, fmt.Sprintf("%#v", v))
+        }</span>
+
+        <span class="cov0" title="0">valueString := fmt.Sprintf("{%s}", strings.Join(newValue, ","))
+        
+        f.params[column] = "cd." + valueString
+        return f</span>
+}
+
+func (f *FilterBuilder) ContainsObject(column string, value interface{}) *FilterBuilder <span class="cov0" title="0">{
+        sum, err := json.Marshal(value)
+        if err != nil </span><span class="cov0" title="0">{
+                f.client.ClientError = err
+        }</span>
+        <span class="cov0" title="0">f.params[column] = "cs." + string(sum)
+        return f</span>
+}
+
+func (f *FilterBuilder) ContainedByObject(column string, value interface{}) *FilterBuilder <span class="cov0" title="0">{
+        sum, err := json.Marshal(value)
+        if err != nil </span><span class="cov0" title="0">{
+                f.client.ClientError = err
+        }</span>
+        <span class="cov0" title="0">f.params[column] = "cs." + string(sum)
+        return f</span>
+}
+
+func (f *FilterBuilder) RangeLt(column, value string) *FilterBuilder <span class="cov0" title="0">{
+        f.params[column] = "sl." + value
+        return f
+}</span>
+
+func (f *FilterBuilder) RangeGt(column, value string) *FilterBuilder <span class="cov0" title="0">{
+        f.params[column] = "sr." + value
+        return f
+}</span>
+
+func (f *FilterBuilder) RangeGte(column, value string) *FilterBuilder <span class="cov0" title="0">{
+        f.params[column] = "nxl." + value
+        return f
+}</span>
+
+func (f *FilterBuilder) RangeLte(column, value string) *FilterBuilder <span class="cov0" title="0">{
+        f.params[column] = "nxr." + value
+        return f
+}</span>
+
+func (f *FilterBuilder) RangeAdjacent(column, value string) *FilterBuilder <span class="cov0" title="0">{
+        f.params[column] = "adj." + value
+        return f
+}</span>
+
+func (f *FilterBuilder) Overlaps(column string, value []string) *FilterBuilder <span class="cov0" title="0">{
+        newValue := []string{}
+        for _, v := range value </span><span class="cov0" title="0">{
+                newValue = append(newValue, fmt.Sprintf("%#v", v))
+        }</span>
+
+        <span class="cov0" title="0">valueString := fmt.Sprintf("{%s}", strings.Join(newValue, ","))
+        f.params[column] = "ov." + valueString
+        return f</span>
+}
+
+// TextSearch performs a full-text search filter. For more information, see
+// https://postgrest.org/en/stable/api.html#fts.
+func (f *FilterBuilder) TextSearch(column, userQuery, config, tsType string) *FilterBuilder <span class="cov0" title="0">{
+        var typePart, configPart string
+        if tsType == "plain" </span><span class="cov0" title="0">{
+                typePart = "pl"
+        }</span> else<span class="cov0" title="0"> if tsType == "phrase" </span><span class="cov0" title="0">{
+                typePart = "ph"
+        }</span> else<span class="cov0" title="0"> if tsType == "websearch" </span><span class="cov0" title="0">{
+                typePart = "w"
+        }</span> else<span class="cov0" title="0"> if tsType == "" </span><span class="cov0" title="0">{
+                typePart = ""
+        }</span> else<span class="cov0" title="0"> {
+                f.client.ClientError = fmt.Errorf("invalid text search type")
+                return f
+        }</span>
+        <span class="cov0" title="0">if config != "" </span><span class="cov0" title="0">{
+                configPart = fmt.Sprintf("(%s)", config)
+        }</span>
+        <span class="cov0" title="0">f.params[column] = typePart + "fts" + configPart + "." + userQuery
+        return f</span>
+}
+
+// OrderOpts describes the options to be provided to Order.
+type OrderOpts struct {
+        Ascending    bool
+        NullsFirst   bool
+        ForeignTable string
+}
+
+// DefaultOrderOpts is the default set of options used by Order.
+var DefaultOrderOpts = OrderOpts{
+        Ascending:    false,
+        NullsFirst:   false,
+        ForeignTable: "",
+}
+
+// Limit the result to the specified count.
+func (f *FilterBuilder) Limit(count int, foreignTable string) *FilterBuilder <span class="cov8" title="1">{
+        if foreignTable != "" </span><span class="cov0" title="0">{
+                f.params[foreignTable+".limit"] = strconv.Itoa(count)
+        }</span> else<span class="cov8" title="1"> {
+                f.params["limit"] = strconv.Itoa(count)
+        }</span>
+
+        <span class="cov8" title="1">return f</span>
+}
+
+// Order the result with the specified column. A pointer to an OrderOpts
+// object can be supplied to specify ordering options.
+func (f *FilterBuilder) Order(column string, opts *OrderOpts) *FilterBuilder <span class="cov8" title="1">{
+        if opts == nil </span><span class="cov0" title="0">{
+                opts = &amp;DefaultOrderOpts
+        }</span>
+
+        <span class="cov8" title="1">key := "order"
+        if opts.ForeignTable != "" </span><span class="cov0" title="0">{
+                key = opts.ForeignTable + ".order"
+        }</span>
+
+        <span class="cov8" title="1">ascendingString := "desc"
+        if opts.Ascending </span><span class="cov8" title="1">{
+                ascendingString = "asc"
+        }</span>
+
+        <span class="cov8" title="1">nullsString := "nullslast"
+        if opts.NullsFirst </span><span class="cov0" title="0">{
+                nullsString = "nullsfirst"
+        }</span>
+
+        <span class="cov8" title="1">existingOrder, ok := f.params[key]
+        if ok &amp;&amp; existingOrder != "" </span><span class="cov0" title="0">{
+                f.params[key] = fmt.Sprintf("%s,%s.%s.%s", existingOrder, column, ascendingString, nullsString)
+        }</span> else<span class="cov8" title="1"> {
+                f.params[key] = fmt.Sprintf("%s.%s.%s", column, ascendingString, nullsString)
+        }</span>
+
+        <span class="cov8" title="1">return f</span>
+}
+
+// Range Limits the result to rows within the specified range, inclusive.
+func (f *FilterBuilder) Range(from, to int, foreignTable string) *FilterBuilder <span class="cov8" title="1">{
+        if foreignTable != "" </span><span class="cov0" title="0">{
+                f.params[foreignTable+".offset"] = strconv.Itoa(from)
+                f.params[foreignTable+".limit"] = strconv.Itoa(to - from + 1)
+        }</span> else<span class="cov8" title="1"> {
+                f.params["offset"] = strconv.Itoa(from)
+                f.params["limit"] = strconv.Itoa(to - from + 1)
+        }</span>
+        <span class="cov8" title="1">return f</span>
+}
+
+// Single Retrieves only one row from the result. The total result set must be one row
+// (e.g., by using Limit). Otherwise, this will result in an error.
+func (f *FilterBuilder) Single() *FilterBuilder <span class="cov8" title="1">{
+        f.headers["Accept"] = "application/vnd.pgrst.object+json"
+        return f
+}</span>
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package postgrest
+
+import (
+        "encoding/json"
+        "fmt"
+        "strings"
+)
+
+// QueryBuilder describes a builder for a query.
+type QueryBuilder struct {
+        client    *Client
+        method    string
+        body      []byte
+        tableName string
+        headers   map[string]string
+        params    map[string]string
+}
+
+// ExecuteString runs the Postgrest query, returning the result as a JSON
+// string.
+func (q *QueryBuilder) ExecuteString() (string, int64, error) <span class="cov0" title="0">{
+        return executeString(q.client, q.method, q.body, []string{q.tableName}, q.headers, q.params)
+}</span>
+
+// Execute runs the Postgrest query, returning the result as a byte slice.
+func (q *QueryBuilder) Execute() ([]byte, int64, error) <span class="cov0" title="0">{
+        return execute(q.client, q.method, q.body, []string{q.tableName}, q.headers, q.params)
+}</span>
+
+// ExecuteTo runs the Postgrest query, encoding the result to the supplied
+// interface. Note that the argument for the to parameter should always be a
+// reference to a slice.
+func (q *QueryBuilder) ExecuteTo(to interface{}) (int64, error) <span class="cov0" title="0">{
+        return executeTo(q.client, q.method, q.body, to, []string{q.tableName}, q.headers, q.params)
+}</span>
+
+// Select performs vertical filtering.
+func (q *QueryBuilder) Select(columns, count string, head bool) *FilterBuilder <span class="cov8" title="1">{
+        if head </span><span class="cov0" title="0">{
+                q.method = "HEAD"
+        }</span> else<span class="cov8" title="1"> {
+                q.method = "GET"
+        }</span>
+
+        <span class="cov8" title="1">if columns == "" </span><span class="cov0" title="0">{
+                q.params["select"] = "*"
+        }</span> else<span class="cov8" title="1"> {
+                quoted := false
+                var resultArr []string
+                for _, char := range strings.Split(columns, "") </span><span class="cov8" title="1">{
+                        if char == `"` </span><span class="cov0" title="0">{
+                                quoted = !quoted
+                        }</span>
+                        <span class="cov8" title="1">if char == " " </span><span class="cov8" title="1">{
+                                char = ""
+                        }</span>
+                        <span class="cov8" title="1">resultArr = append(resultArr, char)</span>
+                }
+                <span class="cov8" title="1">result := strings.Join(resultArr, "")
+                q.params["select"] = result</span>
+        }
+
+        <span class="cov8" title="1">if count != "" &amp;&amp; (count == `exact` || count == `planned` || count == `estimated`) </span><span class="cov8" title="1">{
+                currentValue, ok := q.headers["Prefer"]
+                if ok &amp;&amp; currentValue != "" </span><span class="cov0" title="0">{
+                        q.headers["Prefer"] = fmt.Sprintf("%s,count=%s", currentValue, count)
+                }</span> else<span class="cov8" title="1"> {
+                        q.headers["Prefer"] = fmt.Sprintf("count=%s", count)
+                }</span>
+        }
+        <span class="cov8" title="1">return &amp;FilterBuilder{client: q.client, method: q.method, body: q.body, tableName: q.tableName, headers: q.headers, params: q.params}</span>
+}
+
+// Insert performs an insertion into the table.
+func (q *QueryBuilder) Insert(value interface{}, upsert bool, onConflict, returning, count string) *FilterBuilder <span class="cov0" title="0">{
+        q.method = "POST"
+
+        if onConflict != "" &amp;&amp; upsert </span><span class="cov0" title="0">{
+                q.params["on_conflict"] = onConflict
+        }</span>
+
+        <span class="cov0" title="0">var headerList []string
+        if upsert </span><span class="cov0" title="0">{
+                headerList = append(headerList, "resolution=merge-duplicates")
+        }</span>
+        <span class="cov0" title="0">if returning == "" </span><span class="cov0" title="0">{
+                returning = "representation"
+        }</span>
+        <span class="cov0" title="0">if returning == "minimal" || returning == "representation" </span><span class="cov0" title="0">{
+                headerList = append(headerList, "return="+returning)
+        }</span>
+        <span class="cov0" title="0">if count != "" &amp;&amp; (count == `exact` || count == `planned` || count == `estimated`) </span><span class="cov0" title="0">{
+                headerList = append(headerList, "count="+count)
+        }</span>
+        <span class="cov0" title="0">q.headers["Prefer"] = strings.Join(headerList, ",")
+
+        // Get body if exist
+        var byteBody []byte = nil
+        if value != nil </span><span class="cov0" title="0">{
+                jsonBody, err := json.Marshal(value)
+                if err != nil </span><span class="cov0" title="0">{
+                        q.client.ClientError = err
+                        return &amp;FilterBuilder{}
+                }</span>
+                <span class="cov0" title="0">byteBody = jsonBody</span>
+        }
+        <span class="cov0" title="0">q.body = byteBody
+        return &amp;FilterBuilder{client: q.client, method: q.method, body: q.body, tableName: q.tableName, headers: q.headers, params: q.params}</span>
+}
+
+// Upsert performs an upsert into the table.
+func (q *QueryBuilder) Upsert(value interface{}, onConflict, returning, count string) *FilterBuilder <span class="cov0" title="0">{
+        q.method = "POST"
+
+        if onConflict != "" </span><span class="cov0" title="0">{
+                q.params["on_conflict"] = onConflict
+        }</span>
+
+        <span class="cov0" title="0">headerList := []string{"resolution=merge-duplicates"}
+        if returning == "" </span><span class="cov0" title="0">{
+                returning = "representation"
+        }</span>
+        <span class="cov0" title="0">if returning == "minimal" || returning == "representation" </span><span class="cov0" title="0">{
+                headerList = append(headerList, "return="+returning)
+        }</span>
+        <span class="cov0" title="0">if count != "" &amp;&amp; (count == `exact` || count == `planned` || count == `estimated`) </span><span class="cov0" title="0">{
+                headerList = append(headerList, "count="+count)
+        }</span>
+        <span class="cov0" title="0">q.headers["Prefer"] = strings.Join(headerList, ",")
+
+        // Get body if exist
+        var byteBody []byte = nil
+        if value != nil </span><span class="cov0" title="0">{
+                jsonBody, err := json.Marshal(value)
+                if err != nil </span><span class="cov0" title="0">{
+                        q.client.ClientError = err
+                        return &amp;FilterBuilder{}
+                }</span>
+                <span class="cov0" title="0">byteBody = jsonBody</span>
+        }
+        <span class="cov0" title="0">q.body = byteBody
+        return &amp;FilterBuilder{client: q.client, method: q.method, body: q.body, tableName: q.tableName, headers: q.headers, params: q.params}</span>
+}
+
+// Delete performs a deletion from the table.
+func (q *QueryBuilder) Delete(returning, count string) *FilterBuilder <span class="cov0" title="0">{
+        q.method = "DELETE"
+
+        var headerList []string
+        if returning == "" </span><span class="cov0" title="0">{
+                returning = "representation"
+        }</span>
+        <span class="cov0" title="0">if returning == "minimal" || returning == "representation" </span><span class="cov0" title="0">{
+                headerList = append(headerList, "return="+returning)
+        }</span>
+        <span class="cov0" title="0">if count != "" &amp;&amp; (count == `exact` || count == `planned` || count == `estimated`) </span><span class="cov0" title="0">{
+                headerList = append(headerList, "count="+count)
+        }</span>
+        <span class="cov0" title="0">q.headers["Prefer"] = strings.Join(headerList, ",")
+        return &amp;FilterBuilder{client: q.client, method: q.method, body: q.body, tableName: q.tableName, headers: q.headers, params: q.params}</span>
+}
+
+// Update performs an update on the table.
+func (q *QueryBuilder) Update(value interface{}, returning, count string) *FilterBuilder <span class="cov0" title="0">{
+        q.method = "PATCH"
+
+        var headerList []string
+        if returning == "" </span><span class="cov0" title="0">{
+                returning = "representation"
+        }</span>
+        <span class="cov0" title="0">if returning == "minimal" || returning == "representation" </span><span class="cov0" title="0">{
+                headerList = append(headerList, "return="+returning)
+        }</span>
+        <span class="cov0" title="0">if count != "" &amp;&amp; (count == `exact` || count == `planned` || count == `estimated`) </span><span class="cov0" title="0">{
+                headerList = append(headerList, "count="+count)
+        }</span>
+        <span class="cov0" title="0">q.headers["Prefer"] = strings.Join(headerList, ",")
+
+        // Get body if it exists
+        var byteBody []byte = nil
+        if value != nil </span><span class="cov0" title="0">{
+                jsonBody, err := json.Marshal(value)
+                if err != nil </span><span class="cov0" title="0">{
+                        q.client.ClientError = err
+                        return &amp;FilterBuilder{}
+                }</span>
+                <span class="cov0" title="0">byteBody = jsonBody</span>
+        }
+        <span class="cov0" title="0">q.body = byteBody
+        return &amp;FilterBuilder{client: q.client, method: q.method, body: q.body, tableName: q.tableName, headers: q.headers, params: q.params}</span>
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">// This is basic example for postgrest-go library usage.
+// For now this example is represent wanted syntax and bindings for library.
+// After core development this test files will be used for CI tests.
+
+package main
+
+import (
+        "fmt"
+
+        postgrest "github.com/supabase-community/postgrest-go"
+)
+
+var (
+        RestUrl = `http://localhost:3000`
+        headers = map[string]string{}
+        schema  = "public"
+)
+
+func main() <span class="cov0" title="0">{
+        client := postgrest.NewClient(RestUrl, schema, headers)
+
+        res, _, err := client.From("actor").Select("actor_id,first_name", "", false).ExecuteString()
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+
+        <span class="cov0" title="0">fmt.Println(res)</span>
+}
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package main
+
+import (
+        "fmt"
+
+        postgrest "github.com/supabase-community/postgrest-go"
+)
+
+var (
+        REST_URL = `http://localhost:3000`
+)
+
+func main() <span class="cov0" title="0">{
+        client := postgrest.NewClient(REST_URL, "", nil)
+        if client.ClientError != nil </span><span class="cov0" title="0">{
+                panic(client.ClientError)</span>
+        }
+
+        <span class="cov0" title="0">result := client.Rpc("add_them", "", map[string]int{"a": 9, "b": 3})
+        if client.ClientError != nil </span><span class="cov0" title="0">{
+                panic(client.ClientError)</span>
+        }
+
+        <span class="cov0" title="0">fmt.Println(result)</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
