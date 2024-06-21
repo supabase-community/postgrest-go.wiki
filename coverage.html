@@ -57,11 +57,11 @@
 				
 				<option value="file0">github.com/supabase-community/postgrest-go/client.go (29.6%)</option>
 				
-				<option value="file1">github.com/supabase-community/postgrest-go/execute.go (82.6%)</option>
+				<option value="file1">github.com/supabase-community/postgrest-go/execute.go (84.8%)</option>
 				
-				<option value="file2">github.com/supabase-community/postgrest-go/filterbuilder.go (19.3%)</option>
+				<option value="file2">github.com/supabase-community/postgrest-go/filterbuilder.go (19.6%)</option>
 				
-				<option value="file3">github.com/supabase-community/postgrest-go/querybuilder.go (18.1%)</option>
+				<option value="file3">github.com/supabase-community/postgrest-go/querybuilder.go (17.5%)</option>
 				
 				<option value="file4">github.com/supabase-community/postgrest-go/test/basic/main.go (0.0%)</option>
 				
@@ -264,6 +264,7 @@ func (t transport) RoundTrip(req *http.Request) (*http.Response, error) <span cl
 
 import (
         "bytes"
+        "context"
         "encoding/json"
         "errors"
         "fmt"
@@ -287,14 +288,14 @@ type ExecuteError struct {
         Message string `json:"message"`
 }
 
-func executeHelper(client *Client, method string, body []byte, urlFragments []string, headers map[string]string, params map[string]string) ([]byte, countType, error) <span class="cov8" title="1">{
+func executeHelper(ctx context.Context, client *Client, method string, body []byte, urlFragments []string, headers map[string]string, params map[string]string) ([]byte, countType, error) <span class="cov8" title="1">{
         if client.ClientError != nil </span><span class="cov0" title="0">{
                 return nil, 0, client.ClientError
         }</span>
 
         <span class="cov8" title="1">readerBody := bytes.NewBuffer(body)
         baseUrl := path.Join(append([]string{client.Transport.baseURL.Path}, urlFragments...)...)
-        req, err := http.NewRequest(method, baseUrl, readerBody)
+        req, err := http.NewRequestWithContext(ctx, method, baseUrl, readerBody)
         if err != nil </span><span class="cov0" title="0">{
                 return nil, 0, fmt.Errorf("error creating request: %s", err.Error())
         }</span>
@@ -308,7 +309,7 @@ func executeHelper(client *Client, method string, body []byte, urlFragments []st
         }</span>
         <span class="cov8" title="1">req.URL.RawQuery = q.Encode()
         resp, err := client.session.Do(req)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return nil, 0, err
         }</span>
 
@@ -348,17 +349,17 @@ func executeHelper(client *Client, method string, body []byte, urlFragments []st
         <span class="cov8" title="1">return respBody, count, nil</span>
 }
 
-func executeString(client *Client, method string, body []byte, urlFragments []string, headers map[string]string, params map[string]string) (string, countType, error) <span class="cov8" title="1">{
-        resp, count, err := executeHelper(client, method, body, urlFragments, headers, params)
+func executeString(ctx context.Context, client *Client, method string, body []byte, urlFragments []string, headers map[string]string, params map[string]string) (string, countType, error) <span class="cov8" title="1">{
+        resp, count, err := executeHelper(ctx, client, method, body, urlFragments, headers, params)
         return string(resp), count, err
 }</span>
 
-func execute(client *Client, method string, body []byte, urlFragments []string, headers map[string]string, params map[string]string) ([]byte, countType, error) <span class="cov8" title="1">{
-        return executeHelper(client, method, body, urlFragments, headers, params)
+func execute(ctx context.Context, client *Client, method string, body []byte, urlFragments []string, headers map[string]string, params map[string]string) ([]byte, countType, error) <span class="cov8" title="1">{
+        return executeHelper(ctx, client, method, body, urlFragments, headers, params)
 }</span>
 
-func executeTo(client *Client, method string, body []byte, to interface{}, urlFragments []string, headers map[string]string, params map[string]string) (countType, error) <span class="cov8" title="1">{
-        resp, count, err := executeHelper(client, method, body, urlFragments, headers, params)
+func executeTo(ctx context.Context, client *Client, method string, body []byte, to interface{}, urlFragments []string, headers map[string]string, params map[string]string) (countType, error) <span class="cov8" title="1">{
+        resp, count, err := executeHelper(ctx, client, method, body, urlFragments, headers, params)
 
         if err != nil </span><span class="cov0" title="0">{
                 return count, err
@@ -374,6 +375,7 @@ func executeTo(client *Client, method string, body []byte, to interface{}, urlFr
 		<pre class="file" id="file2" style="display: none">package postgrest
 
 import (
+        "context"
         "encoding/json"
         "fmt"
         "regexp"
@@ -394,19 +396,38 @@ type FilterBuilder struct {
 // ExecuteString runs the PostgREST query, returning the result as a JSON
 // string.
 func (f *FilterBuilder) ExecuteString() (string, int64, error) <span class="cov8" title="1">{
-        return executeString(f.client, f.method, f.body, []string{f.tableName}, f.headers, f.params)
+        return executeString(context.Background(), f.client, f.method, f.body, []string{f.tableName}, f.headers, f.params)
+}</span>
+
+// ExecuteStringWithContext runs the PostgREST query, returning the result as
+// a JSON string.
+func (f *FilterBuilder) ExecuteStringWithContext(ctx context.Context) (string, int64, error) <span class="cov0" title="0">{
+        return executeString(ctx, f.client, f.method, f.body, []string{f.tableName}, f.headers, f.params)
 }</span>
 
 // Execute runs the PostgREST query, returning the result as a byte slice.
 func (f *FilterBuilder) Execute() ([]byte, int64, error) <span class="cov8" title="1">{
-        return execute(f.client, f.method, f.body, []string{f.tableName}, f.headers, f.params)
+        return execute(context.Background(), f.client, f.method, f.body, []string{f.tableName}, f.headers, f.params)
+}</span>
+
+// ExecuteWithContext runs the PostgREST query with the given context,
+// returning the result as a byte slice.
+func (f *FilterBuilder) ExecuteWithContext(ctx context.Context) ([]byte, int64, error) <span class="cov8" title="1">{
+        return execute(ctx, f.client, f.method, f.body, []string{f.tableName}, f.headers, f.params)
 }</span>
 
 // ExecuteTo runs the PostgREST query, encoding the result to the supplied
 // interface. Note that the argument for the to parameter should always be a
 // reference to a slice.
 func (f *FilterBuilder) ExecuteTo(to interface{}) (countType, error) <span class="cov8" title="1">{
-        return executeTo(f.client, f.method, f.body, to, []string{f.tableName}, f.headers, f.params)
+        return executeTo(context.Background(), f.client, f.method, f.body, to, []string{f.tableName}, f.headers, f.params)
+}</span>
+
+// ExecuteToWithContext runs the PostgREST query with the given context,
+// encoding the result to the supplied interface. Note that the argument for
+// the to parameter should always be a reference to a slice.
+func (f *FilterBuilder) ExecuteToWithContext(ctx context.Context, to interface{}) (countType, error) <span class="cov0" title="0">{
+        return executeTo(ctx, f.client, f.method, f.body, to, []string{f.tableName}, f.headers, f.params)
 }</span>
 
 var filterOperators = []string{"eq", "neq", "gt", "gte", "lt", "lte", "like", "ilike", "is", "in", "cs", "cd", "sl", "sr", "nxl", "nxr", "adj", "ov", "fts", "plfts", "phfts", "wfts"}
@@ -531,7 +552,7 @@ func (f *FilterBuilder) Contains(column string, value []string) *FilterBuilder <
         }</span>
 
         <span class="cov0" title="0">valueString := fmt.Sprintf("{%s}", strings.Join(newValue, ","))
-        
+
         f.params[column] = "cs." + valueString
         return f</span>
 }
@@ -543,7 +564,7 @@ func (f *FilterBuilder) ContainedBy(column string, value []string) *FilterBuilde
         }</span>
 
         <span class="cov0" title="0">valueString := fmt.Sprintf("{%s}", strings.Join(newValue, ","))
-        
+
         f.params[column] = "cd." + valueString
         return f</span>
 }
@@ -705,6 +726,7 @@ func (f *FilterBuilder) Single() *FilterBuilder <span class="cov8" title="1">{
 		<pre class="file" id="file3" style="display: none">package postgrest
 
 import (
+        "context"
         "encoding/json"
         "fmt"
         "strings"
@@ -720,22 +742,41 @@ type QueryBuilder struct {
         params    map[string]string
 }
 
-// ExecuteString runs the Postgrest query, returning the result as a JSON
+// ExecuteString runs the PostgREST query, returning the result as a JSON
 // string.
 func (q *QueryBuilder) ExecuteString() (string, int64, error) <span class="cov0" title="0">{
-        return executeString(q.client, q.method, q.body, []string{q.tableName}, q.headers, q.params)
+        return executeString(context.Background(), q.client, q.method, q.body, []string{q.tableName}, q.headers, q.params)
+}</span>
+
+// ExecuteStringWithContext runs the PostgREST query, returning the result as
+// a JSON string.
+func (q *QueryBuilder) ExecuteStringWithContext(ctx context.Context) (string, int64, error) <span class="cov0" title="0">{
+        return executeString(ctx, q.client, q.method, q.body, []string{q.tableName}, q.headers, q.params)
 }</span>
 
 // Execute runs the Postgrest query, returning the result as a byte slice.
 func (q *QueryBuilder) Execute() ([]byte, int64, error) <span class="cov0" title="0">{
-        return execute(q.client, q.method, q.body, []string{q.tableName}, q.headers, q.params)
+        return execute(context.Background(), q.client, q.method, q.body, []string{q.tableName}, q.headers, q.params)
 }</span>
 
-// ExecuteTo runs the Postgrest query, encoding the result to the supplied
+// ExecuteWithContext runs the PostgREST query with the given context,
+// returning the result as a byte slice.
+func (q *QueryBuilder) ExecuteWithContext(ctx context.Context) ([]byte, int64, error) <span class="cov0" title="0">{
+        return execute(ctx, q.client, q.method, q.body, []string{q.tableName}, q.headers, q.params)
+}</span>
+
+// ExecuteTo runs the PostgREST query, encoding the result to the supplied
 // interface. Note that the argument for the to parameter should always be a
 // reference to a slice.
 func (q *QueryBuilder) ExecuteTo(to interface{}) (int64, error) <span class="cov0" title="0">{
-        return executeTo(q.client, q.method, q.body, to, []string{q.tableName}, q.headers, q.params)
+        return executeTo(context.Background(), q.client, q.method, q.body, to, []string{q.tableName}, q.headers, q.params)
+}</span>
+
+// ExecuteToWithContext runs the PostgREST query with the given context,
+// encoding the result to the supplied interface. Note that the argument for
+// the to parameter should always be a reference to a slice.
+func (q *QueryBuilder) ExecuteToWithContext(ctx context.Context, to interface{}) (int64, error) <span class="cov0" title="0">{
+        return executeTo(ctx, q.client, q.method, q.body, to, []string{q.tableName}, q.headers, q.params)
 }</span>
 
 // Select performs vertical filtering.
