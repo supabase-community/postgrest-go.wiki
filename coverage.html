@@ -89,6 +89,7 @@ import (
         "net/http"
         "net/url"
         "path"
+        "sync"
 )
 
 var (
@@ -125,18 +126,17 @@ func NewClientWithError(rawURL, schema string, headers map[string]string) (*Clie
         }</span>
 
         // Set required headers
-        <span class="cov8" title="1">c.Transport.header.Set("Accept", "application/json")
-        c.Transport.header.Set("Content-Type", "application/json")
-        c.Transport.header.Set("Accept-Profile", schema)
-        c.Transport.header.Set("Content-Profile", schema)
-        c.Transport.header.Set("X-Client-Info", "postgrest-go/"+version)
-
+        <span class="cov8" title="1">c.Transport.SetHeaders(map[string]string{
+                "Accept":          "application/json",
+                "Content-Type":    "application/json",
+                "Accept-Profile":  schema,
+                "Content-Profile": schema,
+                "X-Client-Info":   "postgrest-go/" + version,
+        })
         // Set optional headers if they exist
-        for key, value := range headers </span><span class="cov8" title="1">{
-                c.Transport.header.Set(key, value)
-        }</span>
+        c.Transport.SetHeaders(headers)
 
-        <span class="cov8" title="1">return &amp;c, nil</span>
+        return &amp;c, nil</span>
 }
 
 // NewClient constructs a new client given a URL to a Postgrest instance.
@@ -177,20 +177,22 @@ func (c *Client) Ping() bool <span class="cov0" title="0">{
 
 // SetApiKey sets api key header for subsequent requests.
 func (c *Client) SetApiKey(apiKey string) *Client <span class="cov0" title="0">{
-        c.Transport.header.Set("apikey", apiKey)
+        c.Transport.SetHeader("apikey", apiKey)
         return c
 }</span>
 
 // SetAuthToken sets authorization header for subsequent requests.
 func (c *Client) SetAuthToken(authToken string) *Client <span class="cov0" title="0">{
-        c.Transport.header.Set("Authorization", "Bearer "+authToken)
+        c.Transport.SetHeader("Authorization", "Bearer "+authToken)
         return c
 }</span>
 
 // ChangeSchema modifies the schema for subsequent requests.
 func (c *Client) ChangeSchema(schema string) *Client <span class="cov0" title="0">{
-        c.Transport.header.Set("Accept-Profile", schema)
-        c.Transport.header.Set("Content-Profile", schema)
+        c.Transport.SetHeaders(map[string]string{
+                "Accept-Profile":  schema,
+                "Content-Profile": schema,
+        })
         return c
 }</span>
 
@@ -255,19 +257,37 @@ func (c *Client) Rpc(name string, count string, rpcBody interface{}) string <spa
 }
 
 type transport struct {
-        header  http.Header
         baseURL url.URL
         Parent  http.RoundTripper
+
+        mu     sync.RWMutex
+        header http.Header
 }
 
-func (t transport) RoundTrip(req *http.Request) (*http.Response, error) <span class="cov8" title="1">{
+func (t *transport) SetHeader(key, value string) <span class="cov0" title="0">{
+        t.mu.Lock()
+        defer t.mu.Unlock()
+        t.header.Set(key, value)
+}</span>
+
+func (t *transport) SetHeaders(headers map[string]string) <span class="cov8" title="1">{
+        t.mu.Lock()
+        defer t.mu.Unlock()
+        for key, value := range headers </span><span class="cov8" title="1">{
+                t.header.Set(key, value)
+        }</span>
+}
+
+func (t *transport) RoundTrip(req *http.Request) (*http.Response, error) <span class="cov8" title="1">{
+        t.mu.RLock()
         for headerName, values := range t.header </span><span class="cov8" title="1">{
                 for _, val := range values </span><span class="cov8" title="1">{
                         req.Header.Add(headerName, val)
                 }</span>
         }
+        <span class="cov8" title="1">t.mu.RUnlock()
 
-        <span class="cov8" title="1">req.URL = t.baseURL.ResolveReference(req.URL)
+        req.URL = t.baseURL.ResolveReference(req.URL)
 
         // This is only needed with usage of httpmock in testing. It would be better to initialize
         // t.Parent with http.DefaultTransport and then use t.Parent.RoundTrip(req)
