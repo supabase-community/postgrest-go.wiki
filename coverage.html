@@ -55,11 +55,11 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/supabase-community/postgrest-go/client.go (29.6%)</option>
+				<option value="file0">github.com/supabase-community/postgrest-go/client.go (31.2%)</option>
 				
 				<option value="file1">github.com/supabase-community/postgrest-go/execute.go (84.8%)</option>
 				
-				<option value="file2">github.com/supabase-community/postgrest-go/filterbuilder.go (53.2%)</option>
+				<option value="file2">github.com/supabase-community/postgrest-go/filterbuilder.go (50.0%)</option>
 				
 				<option value="file3">github.com/supabase-community/postgrest-go/querybuilder.go (17.5%)</option>
 				
@@ -101,12 +101,12 @@ type Client struct {
         Transport   *transport
 }
 
-// NewClient constructs a new client given a URL to a Postgrest instance.
-func NewClient(rawURL, schema string, headers map[string]string) *Client <span class="cov8" title="1">{
+// NewClientWithError constructs a new client given a URL to a Postgrest instance.
+func NewClientWithError(rawURL, schema string, headers map[string]string) (*Client, error) <span class="cov8" title="1">{
         // Create URL from rawURL
         baseURL, err := url.Parse(rawURL)
         if err != nil </span><span class="cov0" title="0">{
-                return &amp;Client{ClientError: err}
+                return nil, err
         }</span>
 
         <span class="cov8" title="1">t := transport{
@@ -136,30 +136,42 @@ func NewClient(rawURL, schema string, headers map[string]string) *Client <span c
                 c.Transport.header.Set(key, value)
         }</span>
 
-        <span class="cov8" title="1">return &amp;c</span>
+        <span class="cov8" title="1">return &amp;c, nil</span>
 }
 
-func (c *Client) Ping() bool <span class="cov0" title="0">{
+// NewClient constructs a new client given a URL to a Postgrest instance.
+func NewClient(rawURL, schema string, headers map[string]string) *Client <span class="cov8" title="1">{
+        client, err := NewClientWithError(rawURL, schema, headers)
+        if err != nil </span><span class="cov0" title="0">{
+                return &amp;Client{ClientError: err}
+        }</span>
+        <span class="cov8" title="1">return client</span>
+}
+
+func (c *Client) PingWithError() error <span class="cov0" title="0">{
         req, err := http.NewRequest("GET", path.Join(c.Transport.baseURL.Path, ""), nil)
         if err != nil </span><span class="cov0" title="0">{
-                c.ClientError = err
-
-                return false
+                return err
         }</span>
 
         <span class="cov0" title="0">resp, err := c.session.Do(req)
         if err != nil </span><span class="cov0" title="0">{
-                c.ClientError = err
-
-                return false
+                return err
         }</span>
 
         <span class="cov0" title="0">if resp.Status != "200 OK" </span><span class="cov0" title="0">{
-                c.ClientError = errors.New("ping failed")
-
-                return false
+                return errors.New("ping failed")
         }</span>
 
+        <span class="cov0" title="0">return nil</span>
+}
+
+func (c *Client) Ping() bool <span class="cov0" title="0">{
+        err := c.PingWithError()
+        if err != nil </span><span class="cov0" title="0">{
+                c.ClientError = err
+                return false
+        }</span>
         <span class="cov0" title="0">return true</span>
 }
 
@@ -187,16 +199,15 @@ func (c *Client) From(table string) *QueryBuilder <span class="cov8" title="1">{
         return &amp;QueryBuilder{client: c, tableName: table, headers: map[string]string{}, params: map[string]string{}}
 }</span>
 
-// Rpc executes a Postgres function (a.k.a., Remote Prodedure Call), given the
+// RpcWithError executes a Postgres function (a.k.a., Remote Prodedure Call), given the
 // function name and, optionally, a body, returning the result as a string.
-func (c *Client) Rpc(name string, count string, rpcBody interface{}) string <span class="cov0" title="0">{
+func (c *Client) RpcWithError(name string, count string, rpcBody interface{}) (string, error) <span class="cov0" title="0">{
         // Get body if it exists
         var byteBody []byte = nil
         if rpcBody != nil </span><span class="cov0" title="0">{
                 jsonBody, err := json.Marshal(rpcBody)
                 if err != nil </span><span class="cov0" title="0">{
-                        c.ClientError = err
-                        return ""
+                        return "", err
                 }</span>
                 <span class="cov0" title="0">byteBody = jsonBody</span>
         }
@@ -205,8 +216,7 @@ func (c *Client) Rpc(name string, count string, rpcBody interface{}) string <spa
         url := path.Join(c.Transport.baseURL.Path, "rpc", name)
         req, err := http.NewRequest("POST", url, readerBody)
         if err != nil </span><span class="cov0" title="0">{
-                c.ClientError = err
-                return ""
+                return "", err
         }</span>
 
         <span class="cov0" title="0">if count != "" &amp;&amp; (count == `exact` || count == `planned` || count == `estimated`) </span><span class="cov0" title="0">{
@@ -215,24 +225,32 @@ func (c *Client) Rpc(name string, count string, rpcBody interface{}) string <spa
 
         <span class="cov0" title="0">resp, err := c.session.Do(req)
         if err != nil </span><span class="cov0" title="0">{
-                c.ClientError = err
-                return ""
+                return "", err
         }</span>
 
         <span class="cov0" title="0">body, err := io.ReadAll(resp.Body)
         if err != nil </span><span class="cov0" title="0">{
-                c.ClientError = err
-                return ""
+                return "", err
         }</span>
 
         <span class="cov0" title="0">result := string(body)
 
         err = resp.Body.Close()
         if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        <span class="cov0" title="0">return result, nil</span>
+}
+
+// Rpc executes a Postgres function (a.k.a., Remote Prodedure Call), given the
+// function name and, optionally, a body, returning the result as a string.
+func (c *Client) Rpc(name string, count string, rpcBody interface{}) string <span class="cov0" title="0">{
+        result, err := c.RpcWithError(name, count, rpcBody)
+        if err != nil </span><span class="cov0" title="0">{
                 c.ClientError = err
                 return ""
         }</span>
-
         <span class="cov0" title="0">return result</span>
 }
 
@@ -288,11 +306,10 @@ type ExecuteError struct {
         Message string `json:"message"`
 }
 
-func executeHelper(ctx context.Context, client *Client, method string, body []byte, urlFragments []string, headers map[string]string, params map[string]string) ([]byte, countType, error) <span class="cov8" title="1">{
-        if client.ClientError != nil </span><span class="cov0" title="0">{
-                return nil, 0, client.ClientError
+func executeHelper(ctx context.Context, client *Client, method string, body []byte, urlFragments []string, headers map[string]string, params map[string]string, err error) ([]byte, countType, error) <span class="cov8" title="1">{
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, 0, err
         }</span>
-
         <span class="cov8" title="1">readerBody := bytes.NewBuffer(body)
         baseUrl := path.Join(append([]string{client.Transport.baseURL.Path}, urlFragments...)...)
         req, err := http.NewRequestWithContext(ctx, method, baseUrl, readerBody)
@@ -349,17 +366,17 @@ func executeHelper(ctx context.Context, client *Client, method string, body []by
         <span class="cov8" title="1">return respBody, count, nil</span>
 }
 
-func executeString(ctx context.Context, client *Client, method string, body []byte, urlFragments []string, headers map[string]string, params map[string]string) (string, countType, error) <span class="cov8" title="1">{
-        resp, count, err := executeHelper(ctx, client, method, body, urlFragments, headers, params)
+func executeString(ctx context.Context, client *Client, method string, body []byte, urlFragments []string, headers map[string]string, params map[string]string, err error) (string, countType, error) <span class="cov8" title="1">{
+        resp, count, err := executeHelper(ctx, client, method, body, urlFragments, headers, params, err)
         return string(resp), count, err
 }</span>
 
-func execute(ctx context.Context, client *Client, method string, body []byte, urlFragments []string, headers map[string]string, params map[string]string) ([]byte, countType, error) <span class="cov8" title="1">{
-        return executeHelper(ctx, client, method, body, urlFragments, headers, params)
+func execute(ctx context.Context, client *Client, method string, body []byte, urlFragments []string, headers map[string]string, params map[string]string, err error) ([]byte, countType, error) <span class="cov8" title="1">{
+        return executeHelper(ctx, client, method, body, urlFragments, headers, params, err)
 }</span>
 
-func executeTo(ctx context.Context, client *Client, method string, body []byte, to interface{}, urlFragments []string, headers map[string]string, params map[string]string) (countType, error) <span class="cov8" title="1">{
-        resp, count, err := executeHelper(ctx, client, method, body, urlFragments, headers, params)
+func executeTo(ctx context.Context, client *Client, method string, body []byte, to interface{}, urlFragments []string, headers map[string]string, params map[string]string, err error) (countType, error) <span class="cov8" title="1">{
+        resp, count, err := executeHelper(ctx, client, method, body, urlFragments, headers, params, err)
 
         if err != nil </span><span class="cov0" title="0">{
                 return count, err
@@ -377,8 +394,10 @@ func executeTo(ctx context.Context, client *Client, method string, body []byte, 
 import (
         "context"
         "encoding/json"
+        "errors"
         "fmt"
         "regexp"
+        "slices"
         "strconv"
         "strings"
 )
@@ -391,43 +410,44 @@ type FilterBuilder struct {
         tableName string
         headers   map[string]string
         params    map[string]string
+        err       error
 }
 
 // ExecuteString runs the PostgREST query, returning the result as a JSON
 // string.
 func (f *FilterBuilder) ExecuteString() (string, int64, error) <span class="cov8" title="1">{
-        return executeString(context.Background(), f.client, f.method, f.body, []string{f.tableName}, f.headers, f.params)
+        return executeString(context.Background(), f.client, f.method, f.body, []string{f.tableName}, f.headers, f.params, f.err)
 }</span>
 
 // ExecuteStringWithContext runs the PostgREST query, returning the result as
 // a JSON string.
 func (f *FilterBuilder) ExecuteStringWithContext(ctx context.Context) (string, int64, error) <span class="cov0" title="0">{
-        return executeString(ctx, f.client, f.method, f.body, []string{f.tableName}, f.headers, f.params)
+        return executeString(ctx, f.client, f.method, f.body, []string{f.tableName}, f.headers, f.params, f.err)
 }</span>
 
 // Execute runs the PostgREST query, returning the result as a byte slice.
 func (f *FilterBuilder) Execute() ([]byte, int64, error) <span class="cov8" title="1">{
-        return execute(context.Background(), f.client, f.method, f.body, []string{f.tableName}, f.headers, f.params)
+        return execute(context.Background(), f.client, f.method, f.body, []string{f.tableName}, f.headers, f.params, f.err)
 }</span>
 
 // ExecuteWithContext runs the PostgREST query with the given context,
 // returning the result as a byte slice.
 func (f *FilterBuilder) ExecuteWithContext(ctx context.Context) ([]byte, int64, error) <span class="cov8" title="1">{
-        return execute(ctx, f.client, f.method, f.body, []string{f.tableName}, f.headers, f.params)
+        return execute(ctx, f.client, f.method, f.body, []string{f.tableName}, f.headers, f.params, f.err)
 }</span>
 
 // ExecuteTo runs the PostgREST query, encoding the result to the supplied
 // interface. Note that the argument for the to parameter should always be a
 // reference to a slice.
 func (f *FilterBuilder) ExecuteTo(to interface{}) (countType, error) <span class="cov8" title="1">{
-        return executeTo(context.Background(), f.client, f.method, f.body, to, []string{f.tableName}, f.headers, f.params)
+        return executeTo(context.Background(), f.client, f.method, f.body, to, []string{f.tableName}, f.headers, f.params, f.err)
 }</span>
 
 // ExecuteToWithContext runs the PostgREST query with the given context,
 // encoding the result to the supplied interface. Note that the argument for
 // the to parameter should always be a reference to a slice.
 func (f *FilterBuilder) ExecuteToWithContext(ctx context.Context, to interface{}) (countType, error) <span class="cov0" title="0">{
-        return executeTo(ctx, f.client, f.method, f.body, to, []string{f.tableName}, f.headers, f.params)
+        return executeTo(ctx, f.client, f.method, f.body, to, []string{f.tableName}, f.headers, f.params, f.err)
 }</span>
 
 var filterOperators = []string{"eq", "neq", "gt", "gte", "lt", "lte", "like", "ilike", "is", "in", "cs", "cd", "sl", "sr", "nxl", "nxr", "adj", "ov", "fts", "plfts", "phfts", "wfts"}
@@ -448,19 +468,16 @@ func (f *FilterBuilder) appendFilter(column, filterValue string) *FilterBuilder 
 }
 
 func isOperator(value string) bool <span class="cov8" title="1">{
-        for _, operator := range filterOperators </span><span class="cov8" title="1">{
-                if value == operator </span><span class="cov8" title="1">{
-                        return true
-                }</span>
-        }
-        <span class="cov0" title="0">return false</span>
-}
+        return slices.Contains(filterOperators, value)
+}</span>
 
 // Filter adds a filtering operator to the query. For a list of available
 // operators, see: https://postgrest.org/en/stable/api.html#operators
 func (f *FilterBuilder) Filter(column, operator, value string) *FilterBuilder <span class="cov8" title="1">{
         if !isOperator(operator) </span><span class="cov0" title="0">{
-                f.client.ClientError = fmt.Errorf("invalid filter operator")
+                err := fmt.Errorf("invalid Filter operator: %s", operator)
+                f.client.ClientError = err
+                f.err = errors.Join(f.err, err)
                 return f
         }</span>
         <span class="cov8" title="1">return f.appendFilter(column, fmt.Sprintf("%s.%s", operator, value))</span>
@@ -574,6 +591,7 @@ func (f *FilterBuilder) ContainsObject(column string, value interface{}) *Filter
         sum, err := json.Marshal(value)
         if err != nil </span><span class="cov0" title="0">{
                 f.client.ClientError = err
+                f.err = errors.Join(f.err, fmt.Errorf("error marshaling value for ContainsObject: %w", err))
                 return f
         }</span>
         <span class="cov0" title="0">return f.appendFilter(column, "cs."+string(sum))</span>
@@ -582,7 +600,9 @@ func (f *FilterBuilder) ContainsObject(column string, value interface{}) *Filter
 func (f *FilterBuilder) ContainedByObject(column string, value interface{}) *FilterBuilder <span class="cov0" title="0">{
         sum, err := json.Marshal(value)
         if err != nil </span><span class="cov0" title="0">{
+                err := fmt.Errorf("error marshaling value for ContainedByObject: %w", err)
                 f.client.ClientError = err
+                f.err = errors.Join(f.err, err)
                 return f
         }</span>
         <span class="cov0" title="0">return f.appendFilter(column, "cd."+string(sum))</span>
@@ -631,7 +651,9 @@ func (f *FilterBuilder) TextSearch(column, userQuery, config, tsType string) *Fi
         }</span> else<span class="cov0" title="0"> if tsType == "" </span><span class="cov0" title="0">{
                 typePart = ""
         }</span> else<span class="cov0" title="0"> {
-                f.client.ClientError = fmt.Errorf("invalid text search type")
+                err := fmt.Errorf("invalid text search type: %s", tsType)
+                f.client.ClientError = err
+                f.err = errors.Join(f.err, err)
                 return f
         }</span>
         <span class="cov8" title="1">if config != "" </span><span class="cov0" title="0">{
@@ -722,6 +744,7 @@ func (f *FilterBuilder) Single() *FilterBuilder <span class="cov8" title="1">{
 import (
         "context"
         "encoding/json"
+        "errors"
         "fmt"
         "strings"
 )
@@ -734,43 +757,44 @@ type QueryBuilder struct {
         tableName string
         headers   map[string]string
         params    map[string]string
+        err       error
 }
 
 // ExecuteString runs the PostgREST query, returning the result as a JSON
 // string.
 func (q *QueryBuilder) ExecuteString() (string, int64, error) <span class="cov0" title="0">{
-        return executeString(context.Background(), q.client, q.method, q.body, []string{q.tableName}, q.headers, q.params)
+        return executeString(context.Background(), q.client, q.method, q.body, []string{q.tableName}, q.headers, q.params, q.err)
 }</span>
 
 // ExecuteStringWithContext runs the PostgREST query, returning the result as
 // a JSON string.
 func (q *QueryBuilder) ExecuteStringWithContext(ctx context.Context) (string, int64, error) <span class="cov0" title="0">{
-        return executeString(ctx, q.client, q.method, q.body, []string{q.tableName}, q.headers, q.params)
+        return executeString(ctx, q.client, q.method, q.body, []string{q.tableName}, q.headers, q.params, q.err)
 }</span>
 
 // Execute runs the Postgrest query, returning the result as a byte slice.
 func (q *QueryBuilder) Execute() ([]byte, int64, error) <span class="cov0" title="0">{
-        return execute(context.Background(), q.client, q.method, q.body, []string{q.tableName}, q.headers, q.params)
+        return execute(context.Background(), q.client, q.method, q.body, []string{q.tableName}, q.headers, q.params, q.err)
 }</span>
 
 // ExecuteWithContext runs the PostgREST query with the given context,
 // returning the result as a byte slice.
 func (q *QueryBuilder) ExecuteWithContext(ctx context.Context) ([]byte, int64, error) <span class="cov0" title="0">{
-        return execute(ctx, q.client, q.method, q.body, []string{q.tableName}, q.headers, q.params)
+        return execute(ctx, q.client, q.method, q.body, []string{q.tableName}, q.headers, q.params, q.err)
 }</span>
 
 // ExecuteTo runs the PostgREST query, encoding the result to the supplied
 // interface. Note that the argument for the to parameter should always be a
 // reference to a slice.
 func (q *QueryBuilder) ExecuteTo(to interface{}) (int64, error) <span class="cov0" title="0">{
-        return executeTo(context.Background(), q.client, q.method, q.body, to, []string{q.tableName}, q.headers, q.params)
+        return executeTo(context.Background(), q.client, q.method, q.body, to, []string{q.tableName}, q.headers, q.params, q.err)
 }</span>
 
 // ExecuteToWithContext runs the PostgREST query with the given context,
 // encoding the result to the supplied interface. Note that the argument for
 // the to parameter should always be a reference to a slice.
 func (q *QueryBuilder) ExecuteToWithContext(ctx context.Context, to interface{}) (int64, error) <span class="cov0" title="0">{
-        return executeTo(ctx, q.client, q.method, q.body, to, []string{q.tableName}, q.headers, q.params)
+        return executeTo(ctx, q.client, q.method, q.body, to, []string{q.tableName}, q.headers, q.params, q.err)
 }</span>
 
 // Select performs vertical filtering.
@@ -807,7 +831,7 @@ func (q *QueryBuilder) Select(columns, count string, head bool) *FilterBuilder <
                         q.headers["Prefer"] = fmt.Sprintf("count=%s", count)
                 }</span>
         }
-        <span class="cov8" title="1">return &amp;FilterBuilder{client: q.client, method: q.method, body: q.body, tableName: q.tableName, headers: q.headers, params: q.params}</span>
+        <span class="cov8" title="1">return &amp;FilterBuilder{client: q.client, method: q.method, body: q.body, tableName: q.tableName, headers: q.headers, params: q.params, err: q.err}</span>
 }
 
 // Insert performs an insertion into the table.
@@ -839,12 +863,12 @@ func (q *QueryBuilder) Insert(value interface{}, upsert bool, onConflict, return
                 jsonBody, err := json.Marshal(value)
                 if err != nil </span><span class="cov0" title="0">{
                         q.client.ClientError = err
-                        return &amp;FilterBuilder{}
+                        return &amp;FilterBuilder{err: errors.Join(q.err, err)}
                 }</span>
                 <span class="cov0" title="0">byteBody = jsonBody</span>
         }
         <span class="cov0" title="0">q.body = byteBody
-        return &amp;FilterBuilder{client: q.client, method: q.method, body: q.body, tableName: q.tableName, headers: q.headers, params: q.params}</span>
+        return &amp;FilterBuilder{client: q.client, method: q.method, body: q.body, tableName: q.tableName, headers: q.headers, params: q.params, err: q.err}</span>
 }
 
 // Upsert performs an upsert into the table.
@@ -873,12 +897,12 @@ func (q *QueryBuilder) Upsert(value interface{}, onConflict, returning, count st
                 jsonBody, err := json.Marshal(value)
                 if err != nil </span><span class="cov0" title="0">{
                         q.client.ClientError = err
-                        return &amp;FilterBuilder{}
+                        return &amp;FilterBuilder{err: errors.Join(q.err, err)}
                 }</span>
                 <span class="cov0" title="0">byteBody = jsonBody</span>
         }
         <span class="cov0" title="0">q.body = byteBody
-        return &amp;FilterBuilder{client: q.client, method: q.method, body: q.body, tableName: q.tableName, headers: q.headers, params: q.params}</span>
+        return &amp;FilterBuilder{client: q.client, method: q.method, body: q.body, tableName: q.tableName, headers: q.headers, params: q.params, err: q.err}</span>
 }
 
 // Delete performs a deletion from the table.
@@ -896,7 +920,7 @@ func (q *QueryBuilder) Delete(returning, count string) *FilterBuilder <span clas
                 headerList = append(headerList, "count="+count)
         }</span>
         <span class="cov0" title="0">q.headers["Prefer"] = strings.Join(headerList, ",")
-        return &amp;FilterBuilder{client: q.client, method: q.method, body: q.body, tableName: q.tableName, headers: q.headers, params: q.params}</span>
+        return &amp;FilterBuilder{client: q.client, method: q.method, body: q.body, tableName: q.tableName, headers: q.headers, params: q.params, err: q.err}</span>
 }
 
 // Update performs an update on the table.
@@ -921,12 +945,12 @@ func (q *QueryBuilder) Update(value interface{}, returning, count string) *Filte
                 jsonBody, err := json.Marshal(value)
                 if err != nil </span><span class="cov0" title="0">{
                         q.client.ClientError = err
-                        return &amp;FilterBuilder{}
+                        return &amp;FilterBuilder{err: errors.Join(q.err, err)}
                 }</span>
                 <span class="cov0" title="0">byteBody = jsonBody</span>
         }
         <span class="cov0" title="0">q.body = byteBody
-        return &amp;FilterBuilder{client: q.client, method: q.method, body: q.body, tableName: q.tableName, headers: q.headers, params: q.params}</span>
+        return &amp;FilterBuilder{client: q.client, method: q.method, body: q.body, tableName: q.tableName, headers: q.headers, params: q.params, err: q.err}</span>
 }
 </pre>
 		
