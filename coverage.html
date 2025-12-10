@@ -55,7 +55,7 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/supabase-community/postgrest-go/builder.go (70.7%)</option>
+				<option value="file0">github.com/supabase-community/postgrest-go/builder.go (68.8%)</option>
 				
 				<option value="file1">github.com/supabase-community/postgrest-go/client.go (74.7%)</option>
 				
@@ -343,9 +343,10 @@ func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error)
                         var zeroT T
                         if _, ok := any(zeroT).(string); ok </span><span class="cov8" title="1">{
                                 response.Data = any(strData).(T)
-                        }</span> else<span class="cov8" title="1"> {
-                                // If T is not string, try to unmarshal normally
-                                json.Unmarshal(bodyBytes, &amp;response.Data)
+                        }</span> else <span class="cov8" title="1">{
+                                // If T is not string, for plan text we can't unmarshal as JSON
+                                // Just leave Data as zero value - this is expected behavior for non-string types
+                                // The response body is available as plain text but can't be unmarshaled into non-string T
                         }</span>
                 } else<span class="cov8" title="1"> if len(bodyBytes) &gt; 0 </span><span class="cov8" title="1">{
                         acceptHeader := b.headers.Get("Accept")
@@ -388,19 +389,45 @@ func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error)
                                                 return response, nil
                                         }</span> else<span class="cov0" title="0"> if len(arr) == 1 </span><span class="cov0" title="0">{
                                                 // Unmarshal single item
-                                                itemBytes, _ := json.Marshal(arr[0])
-                                                json.Unmarshal(itemBytes, &amp;response.Data)
-                                        }</span> else<span class="cov0" title="0"> {
+                                                itemBytes, err := json.Marshal(arr[0])
+                                                if err != nil </span><span class="cov0" title="0">{
+                                                    return nil, fmt.Errorf("error marshaling maybeSingle item: %w", err)
+                                                }</span>
+
+                                                <span class="cov0" title="0">if err := json.Unmarshal(itemBytes, &amp;response.Data); err != nil </span><span class="cov0" title="0">{
+                                                    return nil, fmt.Errorf("error unmarshaling maybeSingle item: %w", err)
+                                                }</span>
+
+                                        } else<span class="cov0" title="0"> {
                                                 // Empty array, return null equivalent
                                                 response.Data = *new(T)
                                         }</span>
                                 } else<span class="cov8" title="1"> {
-                                        // Not an array, unmarshal directly
-                                        json.Unmarshal(bodyBytes, &amp;response.Data)
-                                }</span>
+                                        // Not an array, it's a single object
+                                        // Check if T is a slice type - if so, wrap the object in an array
+                                        var zeroT T
+                                        tType := reflect.TypeOf(zeroT)
+                                        if tType != nil &amp;&amp; tType.Kind() == reflect.Slice </span><span class="cov8" title="1">{
+                                                // T is a slice type, wrap single object in array
+                                                var arrJSON []byte
+                                                arrJSON = append(arrJSON, '[')
+                                                arrJSON = append(arrJSON, bodyBytes...)
+                                                arrJSON = append(arrJSON, ']')
+                                                if err := json.Unmarshal(arrJSON, &amp;response.Data); err != nil </span><span class="cov0" title="0">{
+                                                        return nil, fmt.Errorf("error unmarshaling single object array: %w", err)
+                                                }</span>
+                                        } else<span class="cov0" title="0"> {
+                                                // T is not a slice, unmarshal directly
+                                                if err := json.Unmarshal(bodyBytes, &amp;response.Data); err != nil </span><span class="cov0" title="0">{
+                                                        return nil, fmt.Errorf("error unmarshaling response: %w", err)
+                                                }</span>
+                                        }
+                                }
                         } else<span class="cov8" title="1"> {
-                                json.Unmarshal(bodyBytes, &amp;response.Data)
-                        }</span>
+                                if err := json.Unmarshal(bodyBytes, &amp;response.Data); err != nil </span><span class="cov0" title="0">{
+                                return nil, fmt.Errorf("error unmarshaling response: %w", err)
+                            }</span>
+                        }
                 }
         }
 
