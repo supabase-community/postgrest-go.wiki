@@ -343,10 +343,6 @@ func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error)
                         var zeroT T
                         if _, ok := any(zeroT).(string); ok </span><span class="cov8" title="1">{
                                 response.Data = any(strData).(T)
-                        }</span> else <span class="cov8" title="1">{
-                                // If T is not string, for plan text we can't unmarshal as JSON
-                                // Just leave Data as zero value - this is expected behavior for non-string types
-                                // The response body is available as plain text but can't be unmarshaled into non-string T
                         }</span>
                 } else<span class="cov8" title="1"> if len(bodyBytes) &gt; 0 </span><span class="cov8" title="1">{
                         acceptHeader := b.headers.Get("Accept")
