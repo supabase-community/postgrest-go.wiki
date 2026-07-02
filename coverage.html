@@ -63,7 +63,7 @@
 				
 				<option value="file3">github.com/supabase-community/postgrest-go/error.go (100.0%)</option>
 				
-				<option value="file4">github.com/supabase-community/postgrest-go/filterbuilder.go (85.3%)</option>
+				<option value="file4">github.com/supabase-community/postgrest-go/filterbuilder.go (84.5%)</option>
 				
 				<option value="file5">github.com/supabase-community/postgrest-go/querybuilder.go (79.3%)</option>
 				
@@ -800,33 +800,12 @@ type FilterBuilder[T any] struct {
 
 var filterOperators = []string{"eq", "neq", "gt", "gte", "lt", "lte", "like", "ilike", "is", "in", "cs", "cd", "sl", "sr", "nxl", "nxr", "adj", "ov", "fts", "plfts", "phfts", "wfts"}
 
-// appendFilter is a helper method that appends a filter to existing filters on a column
 func (f *FilterBuilder[T]) appendFilter(column, filterValue string) *FilterBuilder[T] <span class="cov8" title="1">{
         query := f.url.Query()
-        existing := query.Get(column)
-        andValue := query.Get("and")
-
-        // Check if there's already an 'and' param that contains filters for this column
-        columnPrefix := column + "."
-        if andValue != "" &amp;&amp; strings.Contains(andValue, columnPrefix) </span><span class="cov8" title="1">{
-                // Append to existing 'and' param
-                andValue = strings.TrimSuffix(andValue, ")") + "," + column + "." + filterValue + ")"
-                query.Set("and", andValue)
-        }</span> else<span class="cov8" title="1"> if existing != "" </span><span class="cov8" title="1">{
-                // If a filter already exists for this column, combine with 'and'
-                if andValue != "" </span><span class="cov0" title="0">{
-                        andValue = strings.TrimSuffix(andValue, ")") + "," + column + "." + filterValue + ")"
-                }</span> else<span class="cov8" title="1"> {
-                        andValue = fmt.Sprintf("(%s.%s,%s.%s)", column, existing, column, filterValue)
-                }</span>
-                <span class="cov8" title="1">query.Set("and", andValue)
-                query.Del(column)</span>
-        } else<span class="cov8" title="1"> {
-                query.Set(column, filterValue)
-        }</span>
-        <span class="cov8" title="1">f.url.RawQuery = query.Encode()
-        return f</span>
-}
+        query.Add(column, filterValue)
+        f.url.RawQuery = query.Encode()
+        return f
+}</span>
 
 func isOperator(value string) bool <span class="cov8" title="1">{
         for _, op := range filterOperators </span><span class="cov8" title="1">{
