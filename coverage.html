@@ -55,19 +55,19 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/supabase-community/postgrest-go/builder.go (68.8%)</option>
+				<option value="file0">github.com/supabase-community/postgrest-go/builder.go (98.1%)</option>
 				
-				<option value="file1">github.com/supabase-community/postgrest-go/client.go (74.7%)</option>
+				<option value="file1">github.com/supabase-community/postgrest-go/client.go (98.0%)</option>
 				
 				<option value="file2">github.com/supabase-community/postgrest-go/constants.go (100.0%)</option>
 				
 				<option value="file3">github.com/supabase-community/postgrest-go/error.go (100.0%)</option>
 				
-				<option value="file4">github.com/supabase-community/postgrest-go/filterbuilder.go (84.5%)</option>
+				<option value="file4">github.com/supabase-community/postgrest-go/filterbuilder.go (100.0%)</option>
 				
-				<option value="file5">github.com/supabase-community/postgrest-go/querybuilder.go (79.3%)</option>
+				<option value="file5">github.com/supabase-community/postgrest-go/querybuilder.go (100.0%)</option>
 				
-				<option value="file6">github.com/supabase-community/postgrest-go/transformbuilder.go (84.2%)</option>
+				<option value="file6">github.com/supabase-community/postgrest-go/transformbuilder.go (100.0%)</option>
 				
 				</select>
 			</div>
@@ -175,10 +175,10 @@ func (b *Builder[T]) SetHeader(name, value string) *Builder[T] <span class="cov8
 
 // Execute executes the query and returns the response
 func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error) <span class="cov8" title="1">{
-        if ctx == nil </span><span class="cov0" title="0">{
+        if ctx == nil </span><span class="cov8" title="1">{
                 ctx = context.Background()
         }</span>
-        <span class="cov8" title="1">if b.signal != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if b.signal != nil </span><span class="cov8" title="1">{
                 ctx = b.signal
         }</span>
 
@@ -200,7 +200,7 @@ func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error)
         <span class="cov8" title="1">var bodyReader io.Reader
         if b.body != nil </span><span class="cov8" title="1">{
                 bodyBytes, err := json.Marshal(b.body)
-                if err != nil </span><span class="cov0" title="0">{
+                if err != nil </span><span class="cov8" title="1">{
                         return nil, fmt.Errorf("error marshaling body: %w", err)
                 }</span>
                 <span class="cov8" title="1">bodyReader = bytes.NewBuffer(bodyBytes)</span>
@@ -213,7 +213,7 @@ func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error)
 
         // Create request
         <span class="cov8" title="1">req, err := http.NewRequestWithContext(ctx, b.method, b.url.String(), bodyReader)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return nil, fmt.Errorf("error creating request: %w", err)
         }</span>
 
@@ -226,15 +226,15 @@ func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error)
 
         // Execute request
         <span class="cov8" title="1">resp, err := b.client.session.Do(req)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 // Check if error is due to context cancellation
                 if ctx.Err() != nil </span><span class="cov0" title="0">{
                         return nil, ctx.Err()
                 }</span>
-                <span class="cov0" title="0">if b.shouldThrowOnError </span><span class="cov0" title="0">{
+                <span class="cov8" title="1">if b.shouldThrowOnError </span><span class="cov8" title="1">{
                         return nil, err
                 }</span>
-                <span class="cov0" title="0">return &amp;PostgrestResponse[T]{
+                <span class="cov8" title="1">return &amp;PostgrestResponse[T]{
                         Error: NewPostgrestError(
                                 fmt.Sprintf("FetchError: %s", err.Error()),
                                 fmt.Sprintf("%v", err),
@@ -247,11 +247,15 @@ func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error)
                         StatusText: "",
                 }, nil</span>
         }
-        <span class="cov8" title="1">defer resp.Body.Close()
+        <span class="cov8" title="1">defer func() </span><span class="cov8" title="1">{
+                if err := resp.Body.Close(); err != nil </span><span class="cov0" title="0">{
+                        _ = err
+                }</span>
+        }()
 
         // Read response body
-        bodyBytes, err := io.ReadAll(resp.Body)
-        if err != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">bodyBytes, err := io.ReadAll(resp.Body)
+        if err != nil </span><span class="cov8" title="1">{
                 return nil, fmt.Errorf("error reading response: %w", err)
         }</span>
 
@@ -266,7 +270,7 @@ func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error)
                 var errorData map[string]interface{}
                 if err := json.Unmarshal(bodyBytes, &amp;errorData); err != nil </span><span class="cov8" title="1">{
                         // Workaround for https://github.com/supabase/postgrest-js/issues/295
-                        if resp.StatusCode == 404 &amp;&amp; len(bodyBytes) == 0 </span><span class="cov0" title="0">{
+                        if resp.StatusCode == 404 &amp;&amp; len(bodyBytes) == 0 </span><span class="cov8" title="1">{
                                 response.Status = 204
                                 response.StatusText = "No Content"
                                 return response, nil
@@ -281,9 +285,9 @@ func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error)
                 }
 
                 // Workaround for https://github.com/supabase/postgrest-js/issues/295
-                <span class="cov8" title="1">if resp.StatusCode == 404 &amp;&amp; len(bodyBytes) &gt; 0 </span><span class="cov0" title="0">{
+                <span class="cov8" title="1">if resp.StatusCode == 404 &amp;&amp; len(bodyBytes) &gt; 0 </span><span class="cov8" title="1">{
                         var arr []interface{}
-                        if err := json.Unmarshal(bodyBytes, &amp;arr); err == nil </span><span class="cov0" title="0">{
+                        if err := json.Unmarshal(bodyBytes, &amp;arr); err == nil </span><span class="cov8" title="1">{
                                 response.Data = *new(T)
                                 response.Status = 200
                                 response.StatusText = "OK"
@@ -292,29 +296,29 @@ func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error)
                 }
 
                 <span class="cov8" title="1">errorMsg := ""
-                if msg, ok := errorData["message"].(string); ok </span><span class="cov0" title="0">{
+                if msg, ok := errorData["message"].(string); ok </span><span class="cov8" title="1">{
                         errorMsg = msg
                 }</span>
 
                 <span class="cov8" title="1">errorDetails := ""
-                if details, ok := errorData["details"].(string); ok </span><span class="cov0" title="0">{
+                if details, ok := errorData["details"].(string); ok </span><span class="cov8" title="1">{
                         errorDetails = details
                 }</span>
 
                 <span class="cov8" title="1">errorHint := ""
-                if hint, ok := errorData["hint"].(string); ok </span><span class="cov0" title="0">{
+                if hint, ok := errorData["hint"].(string); ok </span><span class="cov8" title="1">{
                         errorHint = hint
                 }</span>
 
                 <span class="cov8" title="1">errorCode := ""
-                if code, ok := errorData["code"].(string); ok </span><span class="cov0" title="0">{
+                if code, ok := errorData["code"].(string); ok </span><span class="cov8" title="1">{
                         errorCode = code
                 }</span>
 
                 <span class="cov8" title="1">response.Error = NewPostgrestError(errorMsg, errorDetails, errorHint, errorCode)
 
                 // Handle maybeSingle case
-                if b.isMaybeSingle &amp;&amp; response.Error != nil &amp;&amp; strings.Contains(errorDetails, "0 rows") </span><span class="cov0" title="0">{
+                if b.isMaybeSingle &amp;&amp; response.Error != nil &amp;&amp; strings.Contains(errorDetails, "0 rows") </span><span class="cov8" title="1">{
                         response.Error = nil
                         response.Status = 200
                         response.StatusText = "OK"
@@ -330,7 +334,7 @@ func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error)
                         return nil, response.Error
                 }</span>
 
-                <span class="cov0" title="0">return response, nil</span>
+                <span class="cov8" title="1">return response, nil</span>
         }
 
         // Parse successful response
@@ -360,20 +364,20 @@ func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error)
                                         arrJSON = append(arrJSON, bodyBytes...)
                                         arrJSON = append(arrJSON, ']')
                                         // Unmarshal the array into response.Data
-                                        if err := json.Unmarshal(arrJSON, &amp;response.Data); err != nil </span><span class="cov0" title="0">{
+                                        if err := json.Unmarshal(arrJSON, &amp;response.Data); err != nil </span><span class="cov8" title="1">{
                                                 return nil, fmt.Errorf("error unmarshaling single object array: %w", err)
                                         }</span>
-                                } else<span class="cov0" title="0"> {
+                                } else<span class="cov8" title="1"> {
                                         // T is not a slice, unmarshal directly
-                                        if err := json.Unmarshal(bodyBytes, &amp;response.Data); err != nil </span><span class="cov0" title="0">{
+                                        if err := json.Unmarshal(bodyBytes, &amp;response.Data); err != nil </span><span class="cov8" title="1">{
                                                 return nil, fmt.Errorf("error unmarshaling single object: %w", err)
                                         }</span>
                                 }
                         } else<span class="cov8" title="1"> if b.isMaybeSingle </span><span class="cov8" title="1">{
                                 // Handle maybeSingle case
                                 var arr []interface{}
-                                if err := json.Unmarshal(bodyBytes, &amp;arr); err == nil </span><span class="cov0" title="0">{
-                                        if len(arr) &gt; 1 </span><span class="cov0" title="0">{
+                                if err := json.Unmarshal(bodyBytes, &amp;arr); err == nil </span><span class="cov8" title="1">{
+                                        if len(arr) &gt; 1 </span><span class="cov8" title="1">{
                                                 response.Error = NewPostgrestError(
                                                         "JSON object requested, multiple (or no) rows returned",
                                                         fmt.Sprintf("Results contain %d rows, application/vnd.pgrst.object+json requires 1 row", len(arr)),
@@ -383,18 +387,18 @@ func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error)
                                                 response.Status = 406
                                                 response.StatusText = "Not Acceptable"
                                                 return response, nil
-                                        }</span> else<span class="cov0" title="0"> if len(arr) == 1 </span><span class="cov0" title="0">{
+                                        }</span> else<span class="cov8" title="1"> if len(arr) == 1 </span><span class="cov8" title="1">{
                                                 // Unmarshal single item
                                                 itemBytes, err := json.Marshal(arr[0])
                                                 if err != nil </span><span class="cov0" title="0">{
                                                     return nil, fmt.Errorf("error marshaling maybeSingle item: %w", err)
                                                 }</span>
 
-                                                <span class="cov0" title="0">if err := json.Unmarshal(itemBytes, &amp;response.Data); err != nil </span><span class="cov0" title="0">{
+                                                <span class="cov8" title="1">if err := json.Unmarshal(itemBytes, &amp;response.Data); err != nil </span><span class="cov8" title="1">{
                                                     return nil, fmt.Errorf("error unmarshaling maybeSingle item: %w", err)
                                                 }</span>
 
-                                        } else<span class="cov0" title="0"> {
+                                        } else<span class="cov8" title="1"> {
                                                 // Empty array, return null equivalent
                                                 response.Data = *new(T)
                                         }</span>
@@ -409,18 +413,18 @@ func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error)
                                                 arrJSON = append(arrJSON, '[')
                                                 arrJSON = append(arrJSON, bodyBytes...)
                                                 arrJSON = append(arrJSON, ']')
-                                                if err := json.Unmarshal(arrJSON, &amp;response.Data); err != nil </span><span class="cov0" title="0">{
+                                                if err := json.Unmarshal(arrJSON, &amp;response.Data); err != nil </span><span class="cov8" title="1">{
                                                         return nil, fmt.Errorf("error unmarshaling single object array: %w", err)
                                                 }</span>
-                                        } else<span class="cov0" title="0"> {
+                                        } else<span class="cov8" title="1"> {
                                                 // T is not a slice, unmarshal directly
-                                                if err := json.Unmarshal(bodyBytes, &amp;response.Data); err != nil </span><span class="cov0" title="0">{
+                                                if err := json.Unmarshal(bodyBytes, &amp;response.Data); err != nil </span><span class="cov8" title="1">{
                                                         return nil, fmt.Errorf("error unmarshaling response: %w", err)
                                                 }</span>
                                         }
                                 }
                         } else<span class="cov8" title="1"> {
-                                if err := json.Unmarshal(bodyBytes, &amp;response.Data); err != nil </span><span class="cov0" title="0">{
+                                if err := json.Unmarshal(bodyBytes, &amp;response.Data); err != nil </span><span class="cov8" title="1">{
                                 return nil, fmt.Errorf("error unmarshaling response: %w", err)
                             }</span>
                         }
@@ -444,21 +448,21 @@ func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error)
 // ExecuteTo executes the query and unmarshals the result into the provided interface
 func (b *Builder[T]) ExecuteTo(ctx context.Context, to interface{}) (*int64, error) <span class="cov8" title="1">{
         response, err := b.Execute(ctx)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return nil, err
         }</span>
 
-        <span class="cov8" title="1">if response.Error != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if response.Error != nil </span><span class="cov8" title="1">{
                 return nil, response.Error
         }</span>
 
         // Marshal and unmarshal to convert to target type
         <span class="cov8" title="1">dataBytes, err := json.Marshal(response.Data)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return nil, fmt.Errorf("error marshaling response data: %w", err)
         }</span>
 
-        <span class="cov8" title="1">if err := json.Unmarshal(dataBytes, to); err != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if err := json.Unmarshal(dataBytes, to); err != nil </span><span class="cov8" title="1">{
                 return nil, fmt.Errorf("error unmarshaling to target: %w", err)
         }</span>
 
@@ -497,7 +501,7 @@ type Client struct {
 func NewClientWithError(rawURL, schema string, headers map[string]string) (*Client, error) <span class="cov8" title="1">{
         // Create URL from rawURL
         baseURL, err := url.Parse(rawURL)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return nil, err
         }</span>
 
@@ -535,7 +539,7 @@ func NewClientWithError(rawURL, schema string, headers map[string]string) (*Clie
 // NewClient constructs a new client given a URL to a Postgrest instance.
 func NewClient(rawURL, schema string, headers map[string]string) *Client <span class="cov8" title="1">{
         client, err := NewClientWithError(rawURL, schema, headers)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return &amp;Client{ClientError: err}
         }</span>
         <span class="cov8" title="1">return client</span>
@@ -551,13 +555,17 @@ func (c *Client) PingWithError() error <span class="cov8" title="1">{
         if err != nil </span><span class="cov8" title="1">{
                 return err
         }</span>
-        <span class="cov0" title="0">defer resp.Body.Close()
+        <span class="cov8" title="1">defer func() </span><span class="cov8" title="1">{
+                if err := resp.Body.Close(); err != nil </span><span class="cov0" title="0">{
+                        _ = err
+                }</span>
+        }()
 
-        if resp.StatusCode != 200 </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if resp.StatusCode != 200 </span><span class="cov8" title="1">{
                 return errors.New("ping failed")
         }</span>
 
-        <span class="cov0" title="0">return nil</span>
+        <span class="cov8" title="1">return nil</span>
 }
 
 func (c *Client) Ping() bool <span class="cov8" title="1">{
@@ -566,7 +574,7 @@ func (c *Client) Ping() bool <span class="cov8" title="1">{
                 c.ClientError = err
                 return false
         }</span>
-        <span class="cov0" title="0">return true</span>
+        <span class="cov8" title="1">return true</span>
 }
 
 // SetApiKey sets api key header for subsequent requests.
@@ -642,30 +650,30 @@ func (c *Client) Rpc(fn string, args interface{}, opts *RpcOptions) *FilterBuild
                 <span class="cov8" title="1">c.Transport.mu.RUnlock()</span>
         }
 
-        <span class="cov8" title="1">if opts.Head || opts.Get </span><span class="cov0" title="0">{
-                if opts.Head </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if opts.Head || opts.Get </span><span class="cov8" title="1">{
+                if opts.Head </span><span class="cov8" title="1">{
                         method = "HEAD"
-                }</span> else<span class="cov0" title="0"> {
+                }</span> else<span class="cov8" title="1"> {
                         method = "GET"
                 }</span>
                 // Add args as query parameters
-                <span class="cov0" title="0">if argsMap, ok := args.(map[string]interface{}); ok </span><span class="cov0" title="0">{
+                <span class="cov8" title="1">if argsMap, ok := args.(map[string]interface{}); ok </span><span class="cov8" title="1">{
                         query := rpcURL.Query()
-                        for name, value := range argsMap </span><span class="cov0" title="0">{
-                                if value != nil </span><span class="cov0" title="0">{
+                        for name, value := range argsMap </span><span class="cov8" title="1">{
+                                if value != nil </span><span class="cov8" title="1">{
                                         // Handle array values
-                                        if arr, ok := value.([]interface{}); ok </span><span class="cov0" title="0">{
+                                        if arr, ok := value.([]interface{}); ok </span><span class="cov8" title="1">{
                                                 var strValues []string
-                                                for _, v := range arr </span><span class="cov0" title="0">{
+                                                for _, v := range arr </span><span class="cov8" title="1">{
                                                         strValues = append(strValues, fmt.Sprintf("%v", v))
                                                 }</span>
-                                                <span class="cov0" title="0">query.Set(name, fmt.Sprintf("{%s}", strings.Join(strValues, ",")))</span>
-                                        } else<span class="cov0" title="0"> {
+                                                <span class="cov8" title="1">query.Set(name, fmt.Sprintf("{%s}", strings.Join(strValues, ",")))</span>
+                                        } else<span class="cov8" title="1"> {
                                                 query.Set(name, fmt.Sprintf("%v", value))
                                         }</span>
                                 }
                         }
-                        <span class="cov0" title="0">rpcURL.RawQuery = query.Encode()</span>
+                        <span class="cov8" title="1">rpcURL.RawQuery = query.Encode()</span>
                 }
         } else<span class="cov8" title="1"> {
                 method = "POST"
@@ -691,10 +699,10 @@ func (c *Client) RpcWithError(name string, count string, rpcBody interface{}) (s
         opts := &amp;RpcOptions{Count: count}
         filterBuilder := c.Rpc(name, rpcBody, opts)
         response, err := filterBuilder.Execute(context.Background())
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return "", err
         }</span>
-        <span class="cov8" title="1">if response.Error != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if response.Error != nil </span><span class="cov8" title="1">{
                 return "", response.Error
         }</span>
         // Convert response.Data to string
@@ -737,7 +745,7 @@ func (t *transport) RoundTrip(req *http.Request) (*http.Response, error) <span c
 
         // This is only needed with usage of httpmock in testing. It would be better to initialize
         // t.Parent with http.DefaultTransport and then use t.Parent.RoundTrip(req)
-        if t.Parent != nil </span><span class="cov0" title="0">{
+        if t.Parent != nil </span><span class="cov8" title="1">{
                 return t.Parent.RoundTrip(req)
         }</span>
         <span class="cov8" title="1">return http.DefaultTransport.RoundTrip(req)</span>
@@ -895,7 +903,7 @@ func (f *FilterBuilder[T]) In(column string, values []interface{}) *FilterBuilde
         var cleanedValues []string
         for _, v := range values </span><span class="cov8" title="1">{
                 valStr := fmt.Sprintf("%v", v)
-                if postgrestReservedCharsRegexp.MatchString(valStr) </span><span class="cov0" title="0">{
+                if postgrestReservedCharsRegexp.MatchString(valStr) </span><span class="cov8" title="1">{
                         cleanedValues = append(cleanedValues, fmt.Sprintf(`"%s"`, valStr))
                 }</span> else<span class="cov8" title="1"> {
                         cleanedValues = append(cleanedValues, valStr)
@@ -907,7 +915,7 @@ func (f *FilterBuilder[T]) In(column string, values []interface{}) *FilterBuilde
 // Contains matches only rows where column contains every element appearing in value
 func (f *FilterBuilder[T]) Contains(column string, value interface{}) *FilterBuilder[T] <span class="cov8" title="1">{
         switch v := value.(type) </span>{
-        case string:<span class="cov0" title="0">
+        case string:<span class="cov8" title="1">
                 // range types
                 return f.appendFilter(column, fmt.Sprintf("cs.%s", v))</span>
         case []interface{}:<span class="cov8" title="1">
@@ -917,7 +925,7 @@ func (f *FilterBuilder[T]) Contains(column string, value interface{}) *FilterBui
                         strValues = append(strValues, fmt.Sprintf("%v", item))
                 }</span>
                 <span class="cov8" title="1">return f.appendFilter(column, fmt.Sprintf("cs.{%s}", strings.Join(strValues, ",")))</span>
-        default:<span class="cov0" title="0">
+        default:<span class="cov8" title="1">
                 // json
                 jsonBytes, _ := json.Marshal(value)
                 return f.appendFilter(column, fmt.Sprintf("cs.%s", string(jsonBytes)))</span>
@@ -927,7 +935,7 @@ func (f *FilterBuilder[T]) Contains(column string, value interface{}) *FilterBui
 // ContainedBy matches only rows where every element appearing in column is contained by value
 func (f *FilterBuilder[T]) ContainedBy(column string, value interface{}) *FilterBuilder[T] <span class="cov8" title="1">{
         switch v := value.(type) </span>{
-        case string:<span class="cov0" title="0">
+        case string:<span class="cov8" title="1">
                 // range types
                 return f.appendFilter(column, fmt.Sprintf("cd.%s", v))</span>
         case []interface{}:<span class="cov8" title="1">
@@ -937,7 +945,7 @@ func (f *FilterBuilder[T]) ContainedBy(column string, value interface{}) *Filter
                         strValues = append(strValues, fmt.Sprintf("%v", item))
                 }</span>
                 <span class="cov8" title="1">return f.appendFilter(column, fmt.Sprintf("cd.{%s}", strings.Join(strValues, ",")))</span>
-        default:<span class="cov0" title="0">
+        default:<span class="cov8" title="1">
                 // json
                 jsonBytes, _ := json.Marshal(value)
                 return f.appendFilter(column, fmt.Sprintf("cd.%s", string(jsonBytes)))</span>
@@ -972,7 +980,7 @@ func (f *FilterBuilder[T]) RangeAdjacent(column, rangeValue string) *FilterBuild
 // Overlaps matches only rows where column and value have an element in common
 func (f *FilterBuilder[T]) Overlaps(column string, value interface{}) *FilterBuilder[T] <span class="cov8" title="1">{
         switch v := value.(type) </span>{
-        case string:<span class="cov0" title="0">
+        case string:<span class="cov8" title="1">
                 // range
                 return f.appendFilter(column, fmt.Sprintf("ov.%s", v))</span>
         case []interface{}:<span class="cov8" title="1">
@@ -982,7 +990,7 @@ func (f *FilterBuilder[T]) Overlaps(column string, value interface{}) *FilterBui
                         strValues = append(strValues, fmt.Sprintf("%v", item))
                 }</span>
                 <span class="cov8" title="1">return f.appendFilter(column, fmt.Sprintf("ov.{%s}", strings.Join(strValues, ",")))</span>
-        default:<span class="cov0" title="0">
+        default:<span class="cov8" title="1">
                 return f</span>
         }
 }
@@ -1000,15 +1008,15 @@ func (f *FilterBuilder[T]) TextSearch(column, query string, opts *TextSearchOpti
                 switch opts.Type </span>{
                 case "plain":<span class="cov8" title="1">
                         typePart = "pl"</span>
-                case "phrase":<span class="cov0" title="0">
+                case "phrase":<span class="cov8" title="1">
                         typePart = "ph"</span>
-                case "websearch":<span class="cov0" title="0">
+                case "websearch":<span class="cov8" title="1">
                         typePart = "w"</span>
                 }
         }
 
         <span class="cov8" title="1">configPart := ""
-        if opts != nil &amp;&amp; opts.Config != "" </span><span class="cov0" title="0">{
+        if opts != nil &amp;&amp; opts.Config != "" </span><span class="cov8" title="1">{
                 configPart = fmt.Sprintf("(%s)", opts.Config)
         }</span>
 
@@ -1042,7 +1050,7 @@ func (f *FilterBuilder[T]) Or(filters string, opts *OrOptions) *FilterBuilder[T]
         }</span>
 
         <span class="cov8" title="1">key := "or"
-        if opts.ReferencedTable != "" </span><span class="cov0" title="0">{
+        if opts.ReferencedTable != "" </span><span class="cov8" title="1">{
                 key = opts.ReferencedTable + ".or"
         }</span>
 
@@ -1078,7 +1086,7 @@ func (f *FilterBuilder[T]) Single() *Builder[T] <span class="cov8" title="1">{
         return tb.Single()
 }</span>
 
-func (f *FilterBuilder[T]) MaybeSingle() *Builder[T] <span class="cov0" title="0">{
+func (f *FilterBuilder[T]) MaybeSingle() *Builder[T] <span class="cov8" title="1">{
         tb := &amp;TransformBuilder[T]{Builder: f.Builder}
         return tb.MaybeSingle()
 }</span>
@@ -1150,18 +1158,18 @@ func (q *QueryBuilder[T]) Select(columns string, opts *SelectOptions) *FilterBui
         }</span>
 
         <span class="cov8" title="1">method := "GET"
-        if opts.Head </span><span class="cov0" title="0">{
+        if opts.Head </span><span class="cov8" title="1">{
                 method = "HEAD"
         }</span>
 
         // Remove whitespaces except when quoted
         <span class="cov8" title="1">quoted := false
         var cleanedColumns strings.Builder
-        if columns == "" </span><span class="cov0" title="0">{
+        if columns == "" </span><span class="cov8" title="1">{
                 cleanedColumns.WriteString("*")
         }</span> else<span class="cov8" title="1"> {
                 for _, char := range columns </span><span class="cov8" title="1">{
-                        if char == '"' </span><span class="cov0" title="0">{
+                        if char == '"' </span><span class="cov8" title="1">{
                                 quoted = !quoted
                         }</span>
                         <span class="cov8" title="1">if char == ' ' &amp;&amp; !quoted </span><span class="cov8" title="1">{
@@ -1208,10 +1216,10 @@ func (q *QueryBuilder[T]) Insert(values interface{}, opts *InsertOptions) *Filte
                 }</span>
         }
 
-        <span class="cov8" title="1">if opts.Count != "" &amp;&amp; (opts.Count == "exact" || opts.Count == "planned" || opts.Count == "estimated") </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if opts.Count != "" &amp;&amp; (opts.Count == "exact" || opts.Count == "planned" || opts.Count == "estimated") </span><span class="cov8" title="1">{
                 headers.Add("Prefer", fmt.Sprintf("count=%s", opts.Count))
         }</span>
-        <span class="cov8" title="1">if !opts.DefaultToNull </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if !opts.DefaultToNull </span><span class="cov8" title="1">{
                 headers.Add("Prefer", "missing=default")
         }</span>
 
@@ -1269,38 +1277,38 @@ func (q *QueryBuilder[T]) Upsert(values interface{}, opts *UpsertOptions) *Filte
         }
 
         <span class="cov8" title="1">resolution := "merge-duplicates"
-        if opts.IgnoreDuplicates </span><span class="cov0" title="0">{
+        if opts.IgnoreDuplicates </span><span class="cov8" title="1">{
                 resolution = "ignore-duplicates"
         }</span>
         <span class="cov8" title="1">headers.Add("Prefer", fmt.Sprintf("resolution=%s", resolution))
 
-        if opts.OnConflict != "" </span><span class="cov0" title="0">{
+        if opts.OnConflict != "" </span><span class="cov8" title="1">{
                 query := q.url.Query()
                 query.Set("on_conflict", opts.OnConflict)
                 q.url.RawQuery = query.Encode()
         }</span>
-        <span class="cov8" title="1">if opts.Count != "" &amp;&amp; (opts.Count == "exact" || opts.Count == "planned" || opts.Count == "estimated") </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if opts.Count != "" &amp;&amp; (opts.Count == "exact" || opts.Count == "planned" || opts.Count == "estimated") </span><span class="cov8" title="1">{
                 headers.Add("Prefer", fmt.Sprintf("count=%s", opts.Count))
         }</span>
-        <span class="cov8" title="1">if !opts.DefaultToNull </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if !opts.DefaultToNull </span><span class="cov8" title="1">{
                 headers.Add("Prefer", "missing=default")
         }</span>
 
         // Handle array values to set columns parameter
         <span class="cov8" title="1">valuesBytes, _ := json.Marshal(values)
         var valuesArray []map[string]interface{}
-        if json.Unmarshal(valuesBytes, &amp;valuesArray) == nil &amp;&amp; len(valuesArray) &gt; 0 </span><span class="cov0" title="0">{
+        if json.Unmarshal(valuesBytes, &amp;valuesArray) == nil &amp;&amp; len(valuesArray) &gt; 0 </span><span class="cov8" title="1">{
                 columns := make(map[string]bool)
-                for _, row := range valuesArray </span><span class="cov0" title="0">{
-                        for key := range row </span><span class="cov0" title="0">{
+                for _, row := range valuesArray </span><span class="cov8" title="1">{
+                        for key := range row </span><span class="cov8" title="1">{
                                 columns[key] = true
                         }</span>
                 }
-                <span class="cov0" title="0">var uniqueColumns []string
-                for col := range columns </span><span class="cov0" title="0">{
+                <span class="cov8" title="1">var uniqueColumns []string
+                for col := range columns </span><span class="cov8" title="1">{
                         uniqueColumns = append(uniqueColumns, fmt.Sprintf(`"%s"`, col))
                 }</span>
-                <span class="cov0" title="0">if len(uniqueColumns) &gt; 0 </span><span class="cov0" title="0">{
+                <span class="cov8" title="1">if len(uniqueColumns) &gt; 0 </span><span class="cov8" title="1">{
                         query := q.url.Query()
                         query.Set("columns", strings.Join(uniqueColumns, ","))
                         q.url.RawQuery = query.Encode()
@@ -1336,7 +1344,7 @@ func (q *QueryBuilder[T]) Update(values interface{}, opts *UpdateOptions) *Filte
                 }</span>
         }
 
-        <span class="cov8" title="1">if opts.Count != "" &amp;&amp; (opts.Count == "exact" || opts.Count == "planned" || opts.Count == "estimated") </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if opts.Count != "" &amp;&amp; (opts.Count == "exact" || opts.Count == "planned" || opts.Count == "estimated") </span><span class="cov8" title="1">{
                 headers.Add("Prefer", fmt.Sprintf("count=%s", opts.Count))
         }</span>
 
@@ -1369,7 +1377,7 @@ func (q *QueryBuilder[T]) Delete(opts *DeleteOptions) *FilterBuilder[interface{}
                 }</span>
         }
 
-        <span class="cov8" title="1">if opts.Count != "" &amp;&amp; (opts.Count == "exact" || opts.Count == "planned" || opts.Count == "estimated") </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if opts.Count != "" &amp;&amp; (opts.Count == "exact" || opts.Count == "planned" || opts.Count == "estimated") </span><span class="cov8" title="1">{
                 headers.Add("Prefer", fmt.Sprintf("count=%s", opts.Count))
         }</span>
 
@@ -1402,7 +1410,7 @@ func (t *TransformBuilder[T]) Select(columns string) *FilterBuilder[T] <span cla
         quoted := false
         var cleanedColumns strings.Builder
         for _, char := range columns </span><span class="cov8" title="1">{
-                if char == '"' </span><span class="cov0" title="0">{
+                if char == '"' </span><span class="cov8" title="1">{
                         quoted = !quoted
                 }</span>
                 <span class="cov8" title="1">if char == ' ' &amp;&amp; !quoted </span><span class="cov8" title="1">{
@@ -1412,7 +1420,7 @@ func (t *TransformBuilder[T]) Select(columns string) *FilterBuilder[T] <span cla
         }
 
         <span class="cov8" title="1">cleaned := cleanedColumns.String()
-        if cleaned == "" </span><span class="cov0" title="0">{
+        if cleaned == "" </span><span class="cov8" title="1">{
                 cleaned = "*"
         }</span>
 
@@ -1431,7 +1439,7 @@ func (t *TransformBuilder[T]) Order(column string, opts *OrderOptions) *Transfor
         }</span>
 
         <span class="cov8" title="1">key := "order"
-        if opts.ReferencedTable != "" </span><span class="cov0" title="0">{
+        if opts.ReferencedTable != "" </span><span class="cov8" title="1">{
                 key = opts.ReferencedTable + ".order"
         }</span>
 
@@ -1441,10 +1449,10 @@ func (t *TransformBuilder[T]) Order(column string, opts *OrderOptions) *Transfor
         }</span>
 
         <span class="cov8" title="1">nullsStr := ""
-        if opts.NullsFirst != nil </span><span class="cov0" title="0">{
-                if *opts.NullsFirst </span><span class="cov0" title="0">{
+        if opts.NullsFirst != nil </span><span class="cov8" title="1">{
+                if *opts.NullsFirst </span><span class="cov8" title="1">{
                         nullsStr = ".nullsfirst"
-                }</span> else<span class="cov0" title="0"> {
+                }</span> else<span class="cov8" title="1"> {
                         nullsStr = ".nullslast"
                 }</span>
         }
@@ -1452,7 +1460,7 @@ func (t *TransformBuilder[T]) Order(column string, opts *OrderOptions) *Transfor
         <span class="cov8" title="1">query := t.url.Query()
         existingOrder := query.Get(key)
         orderValue := fmt.Sprintf("%s.%s%s", column, ascendingStr, nullsStr)
-        if existingOrder != "" </span><span class="cov0" title="0">{
+        if existingOrder != "" </span><span class="cov8" title="1">{
                 orderValue = existingOrder + "," + orderValue
         }</span>
 
@@ -1477,7 +1485,7 @@ func (t *TransformBuilder[T]) Limit(count int, opts *LimitOptions) *TransformBui
         }</span>
 
         <span class="cov8" title="1">key := "limit"
-        if opts.ReferencedTable != "" </span><span class="cov0" title="0">{
+        if opts.ReferencedTable != "" </span><span class="cov8" title="1">{
                 key = opts.ReferencedTable + ".limit"
         }</span>
 
@@ -1502,7 +1510,7 @@ func (t *TransformBuilder[T]) Range(from, to int, opts *RangeOptions) *Transform
 
         <span class="cov8" title="1">offsetKey := "offset"
         limitKey := "limit"
-        if opts.ReferencedTable != "" </span><span class="cov0" title="0">{
+        if opts.ReferencedTable != "" </span><span class="cov8" title="1">{
                 offsetKey = opts.ReferencedTable + ".offset"
                 limitKey = opts.ReferencedTable + ".limit"
         }</span>
@@ -1539,7 +1547,7 @@ func (t *TransformBuilder[T]) Single() *Builder[T] <span class="cov8" title="1">
 func (t *TransformBuilder[T]) MaybeSingle() *Builder[T] <span class="cov8" title="1">{
         if t.method == "GET" </span><span class="cov8" title="1">{
                 t.headers.Set("Accept", "application/json")
-        }</span> else<span class="cov0" title="0"> {
+        }</span> else<span class="cov8" title="1"> {
                 t.headers.Set("Accept", "application/vnd.pgrst.object+json")
         }</span>
         <span class="cov8" title="1">t.isMaybeSingle = true
@@ -1601,20 +1609,20 @@ func (t *TransformBuilder[T]) Explain(opts *ExplainOptions) *Builder[interface{}
         <span class="cov8" title="1">if opts.Verbose </span><span class="cov8" title="1">{
                 options = append(options, "verbose")
         }</span>
-        <span class="cov8" title="1">if opts.Settings </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if opts.Settings </span><span class="cov8" title="1">{
                 options = append(options, "settings")
         }</span>
-        <span class="cov8" title="1">if opts.Buffers </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if opts.Buffers </span><span class="cov8" title="1">{
                 options = append(options, "buffers")
         }</span>
-        <span class="cov8" title="1">if opts.WAL </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if opts.WAL </span><span class="cov8" title="1">{
                 options = append(options, "wal")
         }</span>
 
         <span class="cov8" title="1">optionsStr := strings.Join(options, "|")
 
         forMediatype := t.headers.Get("Accept")
-        if forMediatype == "" </span><span class="cov0" title="0">{
+        if forMediatype == "" </span><span class="cov8" title="1">{
                 forMediatype = "application/json"
         }</span>
 
